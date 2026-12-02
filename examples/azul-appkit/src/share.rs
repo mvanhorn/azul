@@ -38,7 +38,7 @@ pub fn share_notice(path: &str, shared: Option<&ShareStatus>) -> String {
 /// told where the file is (or why it could not be shared).
 #[must_use]
 pub fn share_out(info: &mut CallbackInfo, path: &str, title: &str) -> String {
-    let shared = info.can_share().then(|| info.share(ShareRequest::file(path.into()).with_title(title.into())));
+    let shared = info.can_share().then(|| info.share(ShareRequest::file(path).with_title(title)));
     share_notice(path, shared.as_ref())
 }
 
@@ -65,17 +65,14 @@ pub fn arrived_files(request: &OpenRequest) -> Vec<Arrived> {
         .as_ref()
         .iter()
         .filter(|item| matches!(item.kind, OpenedKind::File))
-        .map(|item| match item.path.as_ref() {
+        .map(|item| match item.path.clone().into_option() {
             Some(path) => Arrived::File { name: item.name.as_str().to_string(), path: PathBuf::from(path.as_str()) },
-            None => Arrived::Failed {
-                sentence: l10n::t_args(
-                    OPEN_FAILED_KEY,
-                    &[
-                        ("name", Arg::from(item.name.as_str())),
-                        ("why", Arg::from(item.error.as_ref().map_or("", |why| why.as_str()))),
-                    ],
-                ),
-            },
+            None => {
+                let why = item.error.clone().into_option().map(|why| why.as_str().to_string()).unwrap_or_default();
+                Arrived::Failed {
+                    sentence: l10n::t_args(OPEN_FAILED_KEY, &[("name", Arg::from(item.name.as_str())), ("why", Arg::from(why.as_str()))]),
+                }
+            }
         })
         .collect()
 }
