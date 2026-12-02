@@ -19,7 +19,8 @@
 #             own executor (AZ_E2E=<file>: the app runs the file and exits), each take_screenshot a PNG in docapps-out/after-<variant>/<file>/;
 #             the variants are `sample` (--sample: a data folder with the sample data) and `empty` (a first start with no data)
 #   before    the BEFORE: the example folders of DOCAPPS_BEFORE (a full SHA of master) put back, the apps built again, the first-look files only
-#             (they assert nothing), docapps-out/before-<variant>/<file>/
+#             (they assert nothing), docapps-out/before-<variant>/<file>/; it runs right after `lib` (it needs no code of ours: its pictures
+#             come even when the new apps do not compile) and puts the commit's own folders back before `tests` and `pictures` run
 # A step that fails does not stop the ones after it; the last lines are one `STEP <name> <exit>` each, and the exit code of the script is 0
 # only when every step that ran passed (a scenario file that fails is a failed step).
 set -uo pipefail
@@ -128,22 +129,6 @@ lib() {
 }
 run lib lib
 
-tests() {
-  local code=0 app
-  export AZ_LINK_PATH="$LINK"
-  export LD_LIBRARY_PATH="$LINK${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  # one package at a time: a compile error in one app must not hide the tests of the others
-  for app in $apps; do
-    cargo test -p "$app" --lib --no-fail-fast 2>&1 | tee "tests-$app.txt"
-    [ "${PIPESTATUS[0]}" -eq 0 ] || code=1
-    ./scripts/zero_test_guard.sh --strict "tests-$app.txt" || code=1
-  done
-  cargo test -p azul-appkit --features azul --lib --no-fail-fast 2>&1 | tee tests-appkit-azul.txt
-  [ "${PIPESTATUS[0]}" -eq 0 ] || code=1
-  return "$code"
-}
-run tests tests
-
 # ---- the pictures ----
 
 # build_apps <dir>: the apps over the libazul in docapps-link/, their binaries kept in docapps-bin/<dir>/ (a failed app has none)
@@ -193,17 +178,6 @@ folder_of() {
   esac
 }
 
-pictures() {
-  local status=0 app
-  build_apps after || status=1
-  for app in $apps; do
-    shoot after-sample after "$app" "$(folder_of "$app")" all --sample || status=1
-    shoot after-empty after "$app" "$(folder_of "$app")" first-look || status=1
-  done
-  return "$status"
-}
-run pictures pictures
-
 before() {
   local status=0 app
   if [ -z "${DOCAPPS_BEFORE:-}" ]; then
@@ -218,9 +192,39 @@ before() {
     shoot before-sample before "$app" "$(folder_of "$app")" first-look --sample || status=1
     shoot before-empty before "$app" "$(folder_of "$app")" first-look || status=1
   done
+  # the folders of the commit this run checked out again: the steps after this one test and shoot the NEW apps
+  git checkout HEAD -- examples/azul-appkit examples/azul-writer examples/azul-sheets examples/azul-show || status=1
   return "$status"
 }
 run before before
+
+tests() {
+  local code=0 app
+  export AZ_LINK_PATH="$LINK"
+  export LD_LIBRARY_PATH="$LINK${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  # one package at a time: a compile error in one app must not hide the tests of the others
+  for app in $apps; do
+    cargo test -p "$app" --lib --no-fail-fast 2>&1 | tee "tests-$app.txt"
+    [ "${PIPESTATUS[0]}" -eq 0 ] || code=1
+    ./scripts/zero_test_guard.sh --strict "tests-$app.txt" || code=1
+  done
+  cargo test -p azul-appkit --features azul --lib --no-fail-fast 2>&1 | tee tests-appkit-azul.txt
+  [ "${PIPESTATUS[0]}" -eq 0 ] || code=1
+  return "$code"
+}
+run tests tests
+
+pictures() {
+  local status=0 app
+  build_apps after || status=1
+  for app in $apps; do
+    shoot after-sample after "$app" "$(folder_of "$app")" all --sample || status=1
+    shoot after-empty after "$app" "$(folder_of "$app")" first-look || status=1
+  done
+  return "$status"
+}
+run pictures pictures
+
 
 echo
 bad=0
