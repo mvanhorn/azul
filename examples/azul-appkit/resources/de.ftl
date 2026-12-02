@@ -44,6 +44,8 @@ kit-flow-heading = Überschrift
 kit-flow-quote = Zitat
 kit-flow-outdent = Einzug verkleinern
 kit-flow-indent = Einzug vergrößern
+kit-flow-font-color = Textfarbe
+kit-flow-highlight = Hervorheben
 
 ## Die Kategorien der Einstellungsseite und die Zeile darüber
 kit-category-general = Allgemein

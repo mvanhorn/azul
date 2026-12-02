@@ -24,6 +24,7 @@ use azul::{
     },
 };
 use azul_appkit::{
+    flow::Quick,
     ribbon::{button, column, group, icon_button, large, row, small, RibbonCommand},
     shell::{self, Strip},
 };
@@ -282,6 +283,20 @@ fn home_tab(app: &RefAny, editor: Option<&RichTextEditorState>) -> RibbonTab {
                     format_on(RichFormat::Strike),
                 ),
                 icon_button(app, "code", "azwriter-style-code", Command::format(RichFormat::Code), format_on(RichFormat::Code)),
+                icon_button(
+                    app,
+                    Quick::FontColor.icon(),
+                    Quick::FontColor.key(),
+                    Command::Quick(Quick::FontColor),
+                    editor.is_some_and(|e| e.current_font().color.into_option().is_some()),
+                ),
+                icon_button(
+                    app,
+                    Quick::Highlight.icon(),
+                    Quick::Highlight.key(),
+                    Command::Quick(Quick::Highlight),
+                    editor.is_some_and(|e| e.current_font().highlight.into_option().is_some()),
+                ),
             ]),
         ])],
     );

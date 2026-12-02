@@ -25,7 +25,9 @@
 
 use azul::{
     callbacks::CallbackInfo,
+    css::ColorU,
     dom::{AttributeType, Dom},
+    option::OptionColorU,
     widgets::{
         RichBlockKind, RichCheck, RichFormat, RichTextCommand, RichTextEditorState,
         SidebarQuickAction, SidebarQuickState,
@@ -34,8 +36,8 @@ use azul::{
 
 use crate::l10n::label;
 pub use crate::flow_rules::{
-    heading_target, step_size, FlowOptions, FlowPaper, Quick, BODY_HALF_POINTS, DEFAULT_MEASURE,
-    QUICK_ALL, SIZES_HALF_POINTS, TAG_LIMIT, WRITER_QUICK,
+    heading_target, next_in, step_size, FlowOptions, FlowPaper, Quick, BODY_HALF_POINTS, DEFAULT_MEASURE,
+    HIGHLIGHTS, INKS, QUICK_ALL, SIZES_HALF_POINTS, TAG_LIMIT, WRITER_QUICK,
 };
 
 /// The blank page's placeholder: a caret where the text begins and the app's words after it.
@@ -86,6 +88,19 @@ pub fn canvas_pages(pages: Vec<Dom>, o: &FlowOptions) -> Dom {
     }
 }
 
+/// A colour of the document as the plain `(red, green, blue)` the cycles hold.
+fn rgb_of(color: OptionColorU) -> Option<(u8, u8, u8)> {
+    color.into_option().map(|c| (c.r, c.g, c.b))
+}
+
+/// The plain `(red, green, blue)` of a cycle as the colour the editor takes (`None`: no colour of its own).
+fn color_of(rgb: Option<(u8, u8, u8)>) -> OptionColorU {
+    match rgb {
+        Some((r, g, b)) => OptionColorU::Some(ColorU::new(r, g, b, 255)),
+        None => OptionColorU::None,
+    }
+}
+
 fn on_off(on: bool) -> SidebarQuickState {
     if on {
         SidebarQuickState::On
@@ -126,6 +141,8 @@ pub fn quick_state(quick: Quick, editor: Option<&RichTextEditorState>) -> Sideba
         }))),
         Quick::Heading => on_off(matches!(editor.current_kind(), RichBlockKind::Heading(_))),
         Quick::Quote => on_off(editor.is_current_quoted()),
+        Quick::FontColor => on_off(editor.current_font().color.into_option().is_some()),
+        Quick::Highlight => on_off(editor.current_font().highlight.into_option().is_some()),
         Quick::SizeDown | Quick::SizeUp | Quick::Outdent | Quick::Indent => SidebarQuickState::Plain,
     }
 }
@@ -174,6 +191,14 @@ pub fn quick_commands(quick: Quick, editor: &RichTextEditorState) -> Vec<RichTex
         Quick::Quote => vec![RichTextCommand::ToggleQuote],
         Quick::Outdent => vec![RichTextCommand::Outdent],
         Quick::Indent => vec![RichTextCommand::Indent],
+        Quick::FontColor => vec![RichTextCommand::SetFontColor(color_of(next_in(
+            &INKS,
+            rgb_of(editor.current_font().color),
+        )))],
+        Quick::Highlight => vec![RichTextCommand::SetHighlight(color_of(next_in(
+            &HIGHLIGHTS,
+            rgb_of(editor.current_font().highlight),
+        )))],
     }
 }
 

@@ -44,6 +44,8 @@ kit-flow-heading = Heading
 kit-flow-quote = Quote
 kit-flow-outdent = Decrease indent
 kit-flow-indent = Increase indent
+kit-flow-font-color = Text colour
+kit-flow-highlight = Highlight
 
 ## The categories of the settings page and the line over each
 kit-category-general = General
