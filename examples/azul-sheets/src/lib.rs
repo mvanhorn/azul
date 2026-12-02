@@ -621,7 +621,7 @@ pub fn name_target(formula: &str, sheets: &[SheetInfo], current: u32) -> Option<
 
 /// An engine colour ("#RRGGBB") as the grid's.
 fn color_of(hex: &Option<String>) -> OptionColorU {
-    hex.as_deref().map_or(OptionColorU::None, |h| ColorU::parse_hex(h))
+    hex.as_deref().map_or(OptionColorU::None, ColorU::parse_hex)
 }
 
 /// An engine style in the grid's terms.
@@ -2464,7 +2464,7 @@ extern "C" fn layout(mut data: RefAny, info: LayoutCallbackInfo) -> Dom {
         return Dom::create_body();
     };
     let s = &*guard;
-    let settings = s.kit.as_ref().filter(|k| kit::settings_open(k));
+    let settings = s.kit.as_ref().filter(|&k| kit::settings_open(k));
     let content = if let Some(kit_ref) = settings {
         // File > Options, Mod+,: appkit's settings page (Outlook's Options dialog) - General
         // (the app theme and the mode, applied at once), Data, the shortcuts, About - one page
@@ -2553,7 +2553,7 @@ fn with_app(
     let Some(mut guard) = data.downcast_mut::<AppState>() else {
         return Update::DoNothing;
     };
-    f(info, &app, &mut *guard);
+    f(info, &app, &mut guard);
     Update::RefreshDom
 }
 
@@ -2609,7 +2609,7 @@ fn data_area(s: &AppState) -> (CellArea, bool) {
         && (region.column..=region.last_column()).all(|c| {
             s.cache
                 .cell(region.row, c)
-                .map_or(true, |v| v.kind == ValueKind::Text || v.kind == ValueKind::Empty)
+                .is_none_or(|v| v.kind == ValueKind::Text || v.kind == ValueKind::Empty)
         });
     (region, header)
 }
@@ -3680,7 +3680,7 @@ extern "C" fn on_window_key(mut data: RefAny, mut info: CallbackInfo) -> Update 
     // The kit's settings page covers the workbook: its keys (Escape = Cancel, F1), and no
     // workbook key acts under it.
     let kit_ref = data.downcast_ref::<AppState>().and_then(|s| s.kit.clone());
-    if let Some(kit_ref) = kit_ref.filter(|k| kit::settings_open(k)) {
+    if let Some(kit_ref) = kit_ref.filter(kit::settings_open) {
         return kit::handle_key(&kit_ref, &mut info).unwrap_or(Update::DoNothing);
     }
     let key = info.get_current_keyboard_state().current_virtual_keycode.into_option();
@@ -3794,7 +3794,7 @@ extern "C" fn on_lifecycle(mut data: RefAny, mut info: CallbackInfo) -> Update {
     if !leaving {
         return Update::DoNothing;
     }
-    with_app(&mut data, &mut info, |info, app, s| save_all(info, app, s))
+    with_app(&mut data, &mut info, save_all)
 }
 
 // ==== Entry ====

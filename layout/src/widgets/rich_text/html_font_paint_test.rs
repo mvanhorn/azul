@@ -36,9 +36,9 @@ fn a_colour_is_named_by_eight_hex_digits_red_first_and_alpha_last() {
 fn a_class_with_a_malformed_colour_is_ignored() {
     for digits in ["", "cc0000", "cc0000fff", "zz0000ff", "cc0000f", "+c0000ff"] {
         let class = format!("{RUN_FONT_COLOR_CLASS_PREFIX}{digits}");
-        assert_eq!(class_font(&classed(&[class.clone()])), None, "{class}");
+        assert_eq!(class_font(&classed(std::slice::from_ref(&class))), None, "{class}");
         let class = format!("{RUN_FONT_HIGHLIGHT_CLASS_PREFIX}{digits}");
-        assert_eq!(class_font(&classed(&[class.clone()])), None, "{class}");
+        assert_eq!(class_font(&classed(std::slice::from_ref(&class))), None, "{class}");
     }
 }
 

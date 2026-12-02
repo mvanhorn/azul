@@ -134,11 +134,9 @@ fn the_views_are_the_flow_and_the_page_layout() {
     assert_ne!(Command::View(View::Flow), Command::View(View::Pages));
 }
 
-#[test]
-fn a_file_from_outside_opens_up_to_a_cap_that_a_three_mebibyte_file_is_well_under() {
-    assert!(OPEN_CAP_BYTES >= 3 << 20, "a 3 MiB file works");
-    assert!(OPEN_CAP_BYTES <= azul_appkit::docs::MAX_OPEN_BYTES, "a Word file unpacks to several times its size: no more than the kit's");
-}
+// a 3 MiB file works, and a Word file unpacks to several times its size: no more than the kit's cap (checked when the crate compiles)
+const _: () = assert!(OPEN_CAP_BYTES >= 3 << 20);
+const _: () = assert!(OPEN_CAP_BYTES <= azul_appkit::docs::MAX_OPEN_BYTES);
 
 #[test]
 fn a_file_above_the_cap_is_refused_with_a_sentence_that_names_both_sizes() {
