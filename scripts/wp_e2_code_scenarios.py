@@ -235,6 +235,10 @@ def phone_steps(first_start, width=None, height=None, bars=None, terminal=False)
     if terminal:
         s += click("#__azcode_status-terminal") + rest(2000) + exists("#__azcode_sheet", "#__azcode_terminal", "#__azcode_terminal-bar")
         s += shot()                                                    # 9 the terminal in the sheet: a shell, its tabs and buttons in a bar
+        # the system's BACK with the terminal under the finger's focus: the view leaves the Escape of a BACK to the app (it is not the shell's ESC
+        # byte), so the sheet closes on it; the sheet is opened again and closed with its button
+        s += click("#__azcode_terminal") + [op("back")] + frames(3) + missing("#__azcode_sheet")
+        s += click("#__azcode_status-terminal") + rest(1500) + exists("#__azcode_sheet", "#__azcode_terminal")
         s += click("#__azcode_panel-close") + missing("#__azcode_sheet")
     s += click("#__azcode_drawer-button") + click("#__azcode_activity-git") + exists("#__azcode_git-panel") + rest(1000)
     s += shot()                                                        # 9 (10 with the terminal) source control in the drawer
