@@ -147,14 +147,14 @@ fn a_painted_run_survives_markdown_as_a_span_and_reads_back_the_same() {
         markdown.contains("<span style=\"color: #cc0000; background-color: #ffff00\">red</span>"),
         "{markdown}"
     );
-    let back = RichTextDoc::create_from_markdown(markdown.as_str());
+    let back = RichTextDoc::create_from_markdown(markdown.as_str().into());
     assert_eq!(runs_of(&back, 0), runs_of(&doc, 0));
 }
 
 #[test]
 fn a_span_inside_a_span_takes_the_inner_colour_and_keeps_the_outer_size() {
     let doc = RichTextDoc::create_from_markdown(
-        "<span style=\"font-size: 14pt; color: #cc0000\">big <span style=\"color: #0000ff\">blue</span> red</span>\n",
+        "<span style=\"font-size: 14pt; color: #cc0000\">big <span style=\"color: #0000ff\">blue</span> red</span>\n".into(),
     );
     let runs = runs_of(&doc, 0);
     let blue = runs.iter().find(|r| r.text.as_str().contains("blue")).expect("the inner run");

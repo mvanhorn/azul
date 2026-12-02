@@ -142,7 +142,7 @@ pub fn style_commands(editor: &RichTextEditorState, index: usize) -> Vec<RichTex
     };
     let mut out = Vec::new();
     let current = editor.current_kind();
-    if current != kind && !(kind == RichBlockKind::Paragraph && !current.has_text()) {
+    if current != kind && (kind != RichBlockKind::Paragraph || current.has_text()) {
         out.push(RichTextCommand::ToggleKind(kind));
     }
     if (index == 4) != editor.is_current_quoted() {

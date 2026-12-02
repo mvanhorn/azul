@@ -3,9 +3,10 @@
 //! lines win over the dots, and the dot is one small tile of one background layer in both themes and both modes.
 
 use azul_css::{
+    css::CssPropertyValue,
     dynamic_selector::CssPropertyWithConditions,
     props::{
-        property::{CssProperty, CssPropertyValue},
+        property::CssProperty,
         style::{
             BackgroundPositionHorizontal, BackgroundPositionVertical, StyleBackgroundContent,
             StyleBackgroundRepeat, StyleBackgroundSize,

@@ -60,12 +60,10 @@ fn a_document_of_thousands_of_headings_lists_the_cap_and_says_how_many_it_leaves
     assert_eq!(outline.rows[MAX_OUTLINE - 1].text, format!("Heading {}", MAX_OUTLINE - 1));
 }
 
-#[test]
-fn every_range_of_tags_is_its_own_and_none_meets_the_open_documents_or_the_new_row() {
-    assert!(STYLE_BASE >= APP_TAG_BASE);
-    assert!(STYLE_BASE < OUTLINE_BASE && OUTLINE_BASE + MAX_OUTLINE <= PAGE_BASE);
-    assert!(NEW_TAG < DOC_TAG_BASE && DOC_TAG_BASE + MAX_OPEN_DOCS <= STYLE_BASE);
-}
+// every range of tags is its own and none meets the open documents or the New row (checked when the crate compiles)
+const _: () = assert!(STYLE_BASE >= APP_TAG_BASE);
+const _: () = assert!(STYLE_BASE < OUTLINE_BASE && OUTLINE_BASE + MAX_OUTLINE <= PAGE_BASE);
+const _: () = assert!(NEW_TAG < DOC_TAG_BASE && DOC_TAG_BASE + MAX_OPEN_DOCS <= STYLE_BASE);
 
 #[test]
 fn a_tag_names_a_style_an_outline_row_or_a_page_only_inside_its_own_range() {
