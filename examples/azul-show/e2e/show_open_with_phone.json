@@ -74,7 +74,12 @@
         "op": "get_accessibility_tree"
       },
       {
-        "op": "print_response"
+        "op": "assert_response",
+        "contains": "\"name\":\"Handed over by the system, Saved\""
+      },
+      {
+        "op": "assert_response",
+        "contains": "\"name\":\"Opened Handed over by the system\""
       },
       {
         "op": "take_screenshot"
