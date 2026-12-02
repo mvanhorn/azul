@@ -705,7 +705,7 @@ pub fn morph_dom(deck: &Deck, from: &Slide, from_step: usize, to: &Slide, p: f32
             1.0 - e
         )));
     }
-    let shown_to = |j: usize| opts.step.map_or(true, |step| to.visible_at(&to.elements[j], step));
+    let shown_to = |j: usize| opts.step.is_none_or(|step| to.visible_at(&to.elements[j], step));
     let pairs: Vec<(usize, usize)> = morph_pairs(from, to)
         .into_iter()
         .filter(|&(i, j)| from.visible_at(&from.elements[i], from_step) && shown_to(j))
