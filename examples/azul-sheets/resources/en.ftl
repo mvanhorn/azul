@@ -156,6 +156,7 @@ azsheets-not-in-edit = "{ $text }" is not in the cell being edited.
 azsheets-copy-title = { $title } (copy)
 azsheets-opening = Opening...
 azsheets-opening-path = Opening { $path }...
+azsheets-csv-cut = The file has more than fits: the first { $rows } rows and { $columns } columns were opened.
 azsheets-engine-start-failed = The spreadsheet engine could not start: { $why }
 azsheets-align-bottom = Bottom
 azsheets-align-center = Center

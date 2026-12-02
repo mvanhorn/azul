@@ -34,6 +34,7 @@ pub mod args;
 pub mod books;
 pub mod chart_data;
 pub mod conditional_panel;
+pub mod csv_tsv;
 pub mod engine;
 pub mod fake_engine;
 pub mod format_cells;
@@ -1043,6 +1044,8 @@ enum Job {
     /// An `.xlsx` the user picked from anywhere on disk (outside the data
     /// tree: read once, saved into the tree like any workbook).
     Import { path: PathBuf },
+    /// A CSV file the user picked from anywhere on disk: read, its delimiter found, turned into the table the engine pastes.
+    ImportCsv { path: PathBuf },
     /// Bytes to `key` in the data tree (the PDF export).
     Write { drive: Arc<dyn Drive>, key: String, bytes: Vec<u8> },
 }
@@ -1053,6 +1056,8 @@ enum JobDone {
     /// (id, bytes, sidecar, imported?)
     Loaded(Result<(String, Vec<u8>, Sidecar, bool), Text>),
     Wrote(Result<String, Text>),
+    /// (id, the table, the title): a CSV file read.
+    LoadedCsv(Result<(String, csv_tsv::Parsed, String), Text>),
 }
 
 struct JobInit {
@@ -1087,6 +1092,31 @@ fn run_job(job: Job) -> JobDone {
                             .arg("path", path.display().to_string())
                             .arg("why", e.to_string()),
                     )
+                }),
+        ),
+        Job::ImportCsv { path } => JobDone::LoadedCsv(
+            std::fs::read(&path)
+                .map_err(|e| {
+                    Text::from(
+                        Phrase::new("azsheets-read-failed")
+                            .arg("path", path.display().to_string())
+                            .arg("why", e.to_string()),
+                    )
+                })
+                .and_then(|bytes| {
+                    csv_tsv::to_tsv(&String::from_utf8_lossy(&bytes)).map_err(|why| {
+                        Text::from(
+                            Phrase::new("azsheets-read-failed")
+                                .arg("path", path.display().to_string())
+                                .arg("why", why),
+                        )
+                    })
+                })
+                .map(|parsed| {
+                    let title = path
+                        .file_stem()
+                        .map_or_else(|| String::from("Imported"), |s| s.to_string_lossy().into_owned());
+                    (storage::new_id(), parsed, title)
                 }),
         ),
         Job::Write { drive, key, bytes } => JobDone::Wrote(
@@ -1130,7 +1160,10 @@ extern "C" fn on_job_done(mut app: RefAny, mut msg: RefAny, mut info: CallbackIn
     let s = &mut *guard;
     match done {
         JobDone::Listed(Ok(list)) => s.workbooks = list,
-        JobDone::Listed(Err(e)) | JobDone::Wrote(Err(e)) | JobDone::Loaded(Err(e)) => s.message = t_text(&e),
+        JobDone::Listed(Err(e)) | JobDone::Wrote(Err(e)) | JobDone::Loaded(Err(e)) | JobDone::LoadedCsv(Err(e)) => {
+            s.message = t_text(&e);
+        }
+        JobDone::LoadedCsv(Ok((id, parsed, title))) => open_csv(&mut info, &handle, s, id, parsed, title),
         JobDone::Wrote(Ok(path)) => {
             s.message = share_out(&mut info, s, &path);
             println!("AZSHEETS_EXPORTED {path}");
@@ -1190,6 +1223,44 @@ fn open_bytes(
         Pending::Opened(id),
         Post::None,
     );
+}
+
+/// Shows a CSV file as a new workbook: the engine starts an empty one and the table is pasted at A1 (a workbook nobody saved yet).
+fn open_csv(info: &mut CallbackInfo, app: &RefAny, s: &mut AppState, id: String, parsed: csv_tsv::Parsed, title: String) {
+    if !s.make_room(&id, spawn_book_engine) {
+        return;
+    }
+    s.blank = false;
+    s.last_change = 0;
+    s.save_failed = false;
+    s.saving = 0;
+    s.collab = false;
+    s.doc = DocInfo {
+        id,
+        title: title.clone(),
+        dirty: true,
+    };
+    s.sheet = 0;
+    s.view = CellGridView::create();
+    s.zoom = 100;
+    s.screen = Screen::Workbook;
+    s.panel = Panel::None;
+    send(info, app, s, Command::New { name: title }, Pending::Other, Post::None);
+    let cut = (parsed.cut_rows, parsed.cut_columns);
+    let command = Command::Paste {
+        at: CellAddr::new(0, 1, 1),
+        tsv: parsed.tsv,
+    };
+    send_changing(info, app, s, command, Pending::Other, Post::None);
+    if cut != (0, 0) {
+        s.message = t_args(
+            "azsheets-csv-cut",
+            &[
+                ("rows", Arg::from(csv_tsv::MAX_ROWS)),
+                ("columns", Arg::from(csv_tsv::MAX_COLUMNS)),
+            ],
+        );
+    }
 }
 
 /// The sidecar of the workbook on screen.
@@ -1277,7 +1348,12 @@ fn open_external(info: &mut CallbackInfo, app: &RefAny, s: &mut AppState, path: 
         return;
     }
     s.message = t_args("azsheets-opening-path", &[("path", Arg::from(path.display().to_string()))]);
-    spawn_job(info, app, Job::Import { path });
+    let job = if csv_tsv::is_csv(&path) {
+        Job::ImportCsv { path }
+    } else {
+        Job::Import { path }
+    };
+    spawn_job(info, app, job);
 }
 
 /// The ONE function of AzSheets for a file that goes out: what the person is told once the export is written into the data tree's

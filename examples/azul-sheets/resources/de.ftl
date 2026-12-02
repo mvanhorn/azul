@@ -156,6 +156,7 @@ azsheets-not-in-edit = „{ $text }“ steht nicht in der bearbeiteten Zelle.
 azsheets-copy-title = { $title } (Kopie)
 azsheets-opening = Wird geöffnet...
 azsheets-opening-path = { $path } wird geöffnet...
+azsheets-csv-cut = Die Datei ist größer als es passt: die ersten { $rows } Zeilen und { $columns } Spalten wurden geöffnet.
 azsheets-engine-start-failed = Die Tabellen-Engine konnte nicht starten: { $why }
 azsheets-align-bottom = Unten ausrichten
 azsheets-align-center = Zentriert

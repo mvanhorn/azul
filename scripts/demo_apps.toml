@@ -453,14 +453,21 @@ mobile_lib = "mobile"
 e2e = true   # the QA variant too: the scenario files of examples/azul-sheets/e2e run in the host e2e (the desktop build) and on the phones
 
 # What AzSheets opens ("Open with", "Share to"): an Excel workbook. A viewer type: the app reads a COPY of the file, saves the workbook
-# into its own folder (sheets/<id>.xlsx) and never writes back into the origin, so it does not claim to edit the file. (CSV is not
-# declared: the app has no CSV import yet, only the export.)
+# into its own folder (sheets/<id>.xlsx) and never writes back into the origin, so it does not claim to edit the file.
 [[app.documents]]
 name = "Excel workbook"
 role = "viewer"
 extensions = ["xlsx"]
 mime = ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]
 uti = "org.openxmlformats.spreadsheetml.sheet"
+
+# A CSV or TSV table opens as a new workbook (the app pastes it into an empty one); saving it makes it an .xlsx of the app's own folder.
+[[app.documents]]
+name = "CSV table"
+role = "viewer"
+extensions = ["csv", "tsv"]
+mime = ["text/csv", "text/tab-separated-values"]
+uti = "public.comma-separated-values-text"
 
 [[app]]
 package = "AzShells"
