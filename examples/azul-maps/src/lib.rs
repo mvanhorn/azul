@@ -2547,6 +2547,7 @@ extern "C" fn on_open(mut data: RefAny, mut info: CallbackInfo) -> Update {
     let Some(request) = info.get_open_request().into_option() else {
         return Update::DoNothing;
     };
+    println!("AZMAPS_OPEN request {} item(s), launched_app {}", request.items.as_ref().len(), request.launched_app);
     let mut update = Update::DoNothing;
     for item in request.items.as_ref() {
         let kind = match item.kind {

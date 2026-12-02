@@ -330,21 +330,27 @@ def layers_steps():
 
 # ---- what the system asks AzMaps to open ----
 
+def open_wait():
+    """The system's request is delivered by the loop's own pass, not by the op: a few frames (AzWriter's open-with scenario waits six), then the
+    window is settled."""
+    return frames(6) + [op("wait_settled")]
+
+
 def open_steps():
     """The e2e op `simulate_open` queues a request as a phone's shell reports it and the app's ONE open handler runs (WP-F's API): a `geo:` link
     with a position opens that place's card, a `geo:0,0?q=` link asks for a name (the search runs), a text with coordinates is a place too, and a
     link that is no place is refused with a notice, never dropped."""
     s = [op("set_mode", mode="light")] + tiles()
-    s += [op("simulate_open", action="view", urls=["geo:48.7784,9.18?z=15"])] + settle()
+    s += [op("simulate_open", action="view", urls=["geo:48.7784,9.18?z=15"])] + open_wait()
     s += [op("assert_exists", selector="#__azmaps_place")] + shot()                                  # 1 the place a geo link names
     s += click("#__azmaps_back") + [op("assert_exists", selector="#__azmaps_chips")]
-    s += [op("simulate_open", action="view", urls=["geo:0,0?q=Stuttgart"])] + results_in()
+    s += [op("simulate_open", action="view", urls=["geo:0,0?q=Stuttgart"])] + open_wait() + results_in()
     s += [op("assert_exists", selector="#__azmaps_results")] + shot()                                # 2 a geo link that asks for a name: searched
     s += click("#__azmaps_search-clear") + [op("assert_not_exists", selector="#__azmaps_results")]
-    s += [op("simulate_open", action="send", texts=["48.1372, 11.5756"])] + settle()
+    s += [op("simulate_open", action="send", texts=["48.1372, 11.5756"])] + open_wait()
     s += [op("assert_exists", selector="#__azmaps_place")]                                           # a text with coordinates: a place
     s += click("#__azmaps_back") + [op("assert_exists", selector="#__azmaps_chips")]
-    s += [op("simulate_open", action="view", urls=["https://example.org/"])] + settle()
+    s += [op("simulate_open", action="view", urls=["https://example.org/"])] + open_wait()
     s += [op("assert_not_exists", selector="#__azmaps_place"), op("assert_exists", selector="#__azmaps_link-copied")]   # refused, with a notice
     return s
 
