@@ -155,6 +155,14 @@ def desktop_files():
             "5 source control (the sample is no repository), 6 run (the tasks of its Cargo.toml), 7 the panel's Problems, 8 Output, "
             "9 Terminal, 10 the command palette, 11 light.")
     out = {}
+    out["code_desktop_text_scale.json"] = [{
+        "name": "azul_code_desktop_text_scale_host",
+        "description": "AzCode on a desktop, 1280 x 800, at the system's text size 1.3 and 2.0 (set_system_accessibility): the workbench with the "
+                       "panel open, the text of the chrome follows the setting, the code and the terminal are grids and keep their size. "
+                       "Pictures, in order: 1 at 1.3, 2 at 2.0, 3 back at the default.",
+        "only_on": ["linux", "windows"],
+        "steps": window(1280, 800, "off") + desktop_text_scale_steps("ctrl"),
+    }]
     for primary, desktops in PRIMARY.items():
         tag = "cmd" if primary == "meta" else "ctrl"
         out[f"code_desktop_{tag}.json"] = [{
@@ -241,6 +249,42 @@ def phone_steps(first_start, width=None, height=None, bars=None, terminal=False)
     return s
 
 
+def text_scale(factor):
+    """The system's text size as a scenario says it (`set_system_accessibility`, what a phone's settings say), asserted to have arrived."""
+    return ([op("set_system_accessibility", text_scale=factor)] + frames(3)
+            + [op("get_system_accessibility"), op("assert_response", contains=f'"effective_text_scale":{factor}')])
+
+
+def phone_text_scale_steps():
+    """The phone's window at the system's text size 1.3 and 2.0: the editor with its bars, the drawer, the panel's sheet. The code and the
+    terminal are grids of px boxes; what must grow is everything around them (the bars, the tabs, the rows, the sheet's header)."""
+    s = [op("set_mode", mode="dark")]
+    s += exists("#__azcode_top-bar", "#__azcode_welcome")
+    s += click("#__azcode_open-sample") + rest(3500)
+    s += click("#__azcode_drawer-button") + exists("#__azcode_drawer", SRC) + open_main()
+    s += missing("#__azcode_drawer") + exists("#__azcode_editor")
+    for factor in (1.3, 2.0):
+        s += text_scale(factor)
+        s += shot()                                                    # the editor with its bars at this text size
+        s += click("#__azcode_drawer-button") + exists("#__azcode_drawer") + shot()        # the drawer (explorer)
+        s += press("escape") + missing("#__azcode_drawer")
+        s += click("#__azcode_status-problems") + exists("#__azcode_sheet", "#__azcode_panel-tab-problems") + shot()   # the panel's sheet
+        s += click("#__azcode_panel-close") + missing("#__azcode_sheet")
+    s += [op("set_system_accessibility", reset=True)] + frames(3) + shot()   # back at the system's own size
+    return s
+
+
+def desktop_text_scale_steps(primary):
+    """The workbench at the system's text size 1.3 and 2.0, the panel open under the editor."""
+    s = [op("set_mode", mode="dark")]
+    s += open_sample() + open_main() + exists("#__azcode_editor")
+    s += chord("m", primary, shift=True) + exists("#__azcode_panel", "#__azcode_panel-tab-problems")
+    for factor in (1.3, 2.0):
+        s += text_scale(factor) + shot()
+    s += [op("set_system_accessibility", reset=True)] + frames(3) + shot()
+    return s
+
+
 def phone_files():
     names = ("1 first look, 2 the drawer (explorer), 3 the file in the editor, 4 the key row, 5 an edit (braces typed by the key row: the "
              "top bar has Save), 6 the panel's sheet, 7 drawn up, 8 pushed down to its peek, 9 the terminal in the sheet (a host's), "
@@ -289,6 +333,14 @@ def phone_files():
                  + [op("focus_node", selector="#__azcode_terminal")] + frames(2)
                  + [op("text_input", text="echo azcode-terminal-ok")] + frames(2) + press("enter") + rest(1200) + shot()
                  + click("#__azcode_panel-close") + missing("#__azcode_sheet"),
+    }]
+    out["code_phone_text_scale.json"] = [{
+        "name": "azul_code_phone_text_scale_host",
+        "description": "AzCode in a 411 x 914 window (pixel8) at the system's text size 1.3 and 2.0 (set_system_accessibility): the editor with "
+                       "its bars, the drawer, the panel's sheet; the code is a grid and keeps its size, what is around it grows. Pictures, in "
+                       "order: 1-3 at 1.3 (editor, drawer, sheet), 4-6 at 2.0, 7 back at the default.",
+        "only_on": ["linux", "macos", "windows"],
+        "steps": window(411, 914, "pixel8") + phone_text_scale_steps(),
     }]
     out["code_phone_device.json"] = [{
         "name": "azul_code_phone_first_start_drawer_sheet_keys_device",
