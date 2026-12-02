@@ -366,11 +366,13 @@ impl FlowOptions {
                     clean(self.min_height)
                 )
             }
+            // A sheet is paper of a fixed size, paginated by the app on the font size it gave the page: the system's text size is for the
+            // chrome around it (the text under a plain page flows and follows it).
             FlowPaper::Sheet => format!(
                 "display: block; position: relative; flex-shrink: 0; box-sizing: border-box; width: {}px; \
                  min-height: {}px; padding: {margin}px; margin-bottom: 16px; background: system:background; \
                  color: system:text; {font} border: 1px solid system:separator; \
-                 box-shadow: 0px 1px 4px rgba(0, 0, 0, 0.25);",
+                 box-shadow: 0px 1px 4px rgba(0, 0, 0, 0.25); --azul-text-scale-max: 1;",
                 clean(self.width),
                 clean(self.min_height)
             ),

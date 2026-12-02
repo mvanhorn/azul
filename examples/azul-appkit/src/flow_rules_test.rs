@@ -158,6 +158,14 @@ fn a_plain_page_is_a_column_on_the_windows_own_ground_and_a_sheet_lies_on_a_canv
 }
 
 #[test]
+fn a_sheet_keeps_the_size_the_app_paginated_it_at_and_a_plain_page_follows_the_systems_text_size() {
+    let sheet = FlowOptions { paper: FlowPaper::Sheet, width: 794.0, min_height: 1123.0, ..FlowOptions::default() };
+    assert!(sheet.paper_css().contains("--azul-text-scale-max: 1;"), "{}", sheet.paper_css());
+    let plain = FlowOptions::default();
+    assert!(!plain.paper_css().contains("--azul-text-scale-max"), "{}", plain.paper_css());
+}
+
+#[test]
 fn a_width_that_is_none_leaves_the_plain_column_as_wide_as_its_window() {
     for width in [0.0, -1.0, f32::NAN] {
         let o = FlowOptions { width, ..FlowOptions::default() };
