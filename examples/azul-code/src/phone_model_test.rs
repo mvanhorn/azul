@@ -92,4 +92,3 @@ fn the_editors_text_follows_the_system_text_size_between_the_default_and_twice_o
         assert!(EDITOR_FONT > 0.0 && EDITOR_LINE >= EDITOR_FONT);
     }
 }
-
