@@ -129,6 +129,16 @@ fn the_rails_quick_access_ends_with_the_chart_nearest_the_thumb() {
 }
 
 #[test]
+fn only_the_fill_shows_the_colour_it_applies_under_its_icon() {
+    let sidebar = build(&state(), &RefAny::new(()));
+    for (quick, action) in QUICK.iter().zip(sidebar.quick_access.as_slice()) {
+        assert_eq!(action.swatch.into_option().is_some(), quick.swatch().is_some(), "{quick:?}");
+    }
+    assert!(Quick::Fill.swatch().is_some());
+    assert!(Quick::Sum.swatch().is_none());
+}
+
+#[test]
 fn every_quick_action_has_its_own_tag_runs_the_ribbons_command_and_is_decoded_back() {
     for (i, a) in QUICK.iter().enumerate() {
         assert_eq!(Quick::of_tag(a.tag()), Some(*a));

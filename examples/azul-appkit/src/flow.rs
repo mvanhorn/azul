@@ -96,8 +96,19 @@ fn rgb_of(color: OptionColorU) -> Option<(u8, u8, u8)> {
 /// The plain `(red, green, blue)` of a cycle as the colour the editor takes (`None`: no colour of its own).
 fn color_of(rgb: Option<(u8, u8, u8)>) -> OptionColorU {
     match rgb {
-        Some((r, g, b)) => OptionColorU::Some(ColorU::new(r, g, b, 255)),
+        Some((r, g, b)) => OptionColorU::Some(ColorU::rgb(r, g, b)),
         None => OptionColorU::None,
+    }
+}
+
+/// The colour bar under a quick button's icon: the ink or the marker the text under the caret has; `None` for every other button and
+/// for text that has none.
+fn quick_swatch(quick: Quick, editor: Option<&RichTextEditorState>) -> Option<ColorU> {
+    let font = editor?.current_font();
+    match quick {
+        Quick::FontColor => font.color.into_option(),
+        Quick::Highlight => font.highlight.into_option(),
+        _ => None,
     }
 }
 
@@ -153,9 +164,14 @@ pub fn quick_state(quick: Quick, editor: Option<&RichTextEditorState>) -> Sideba
 pub fn quick_access(editor: Option<&RichTextEditorState>, set: &[Quick]) -> Vec<SidebarQuickAction> {
     set.iter()
         .map(|quick| {
-            SidebarQuickAction::create(label(quick.key()), quick.icon())
+            let action = SidebarQuickAction::create(label(quick.key()), quick.icon())
                 .with_tag(quick.tag())
-                .with_state(quick_state(*quick, editor))
+                .with_state(quick_state(*quick, editor));
+            // the colour bar under the icon of the ink and the marker: the colour the text under the caret has
+            match quick_swatch(*quick, editor) {
+                Some(swatch) => action.with_swatch(swatch),
+                None => action,
+            }
         })
         .collect()
 }

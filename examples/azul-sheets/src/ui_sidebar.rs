@@ -9,6 +9,7 @@
 
 use azul::{
     callbacks::{CallbackInfo, LayoutCallbackInfo, RefAny, SidebarOnEventCallbackType, Update},
+    css::ColorU,
     widgets::{
         Sidebar, SidebarEvent, SidebarEventKind, SidebarQuickAction, SidebarRow, SidebarSection, SidebarState,
         SidebarSurface,
@@ -110,6 +111,15 @@ impl Quick {
         }
     }
 
+    /// The colour bar under the icon of a button that applies a colour: the colour it applies.
+    #[must_use]
+    pub(crate) fn swatch(self) -> Option<ColorU> {
+        match self {
+            Self::Fill => Some(ColorU::rgb(0xFF, 0xF2, 0xCC)),
+            _ => None,
+        }
+    }
+
     /// The key of its words (its name and its tooltip).
     #[must_use]
     pub(crate) const fn key(self) -> &'static str {
@@ -140,7 +150,13 @@ impl Quick {
 pub(crate) fn quick_access() -> Vec<SidebarQuickAction> {
     QUICK
         .iter()
-        .map(|quick| SidebarQuickAction::create(label(quick.key()), quick.icon()).with_tag(quick.tag()))
+        .map(|quick| {
+            let action = SidebarQuickAction::create(label(quick.key()), quick.icon()).with_tag(quick.tag());
+            match quick.swatch() {
+                Some(swatch) => action.with_swatch(swatch),
+                None => action,
+            }
+        })
         .collect()
 }
 
