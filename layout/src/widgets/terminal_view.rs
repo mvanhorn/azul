@@ -3001,8 +3001,9 @@ impl TerminalView {
         Dom::create_div()
             .with_ids_and_classes(IdOrClassVec::from_vec(classes))
             .with_css("position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden;")
-            .pin_text_scale()
+            // after the ground: `with_css_props` REPLACES the node's inline rules, the cap would go with them
             .with_css_props(CssPropertyWithConditionsVec::from_vec(ground))
+            .pin_text_scale()
             .with_tab_index(TabIndex::Auto)
             .with_accessibility_info(AccessibilityInfo::named(name, AccessibilityRole::Document))
             .with_dataset(OptionRefAny::Some(shared.clone()))

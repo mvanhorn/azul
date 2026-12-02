@@ -1932,7 +1932,8 @@ fn select_all(view: &CellGridView, b: &Bounds<'_>) -> Navigated {
 pub(crate) const GRID_TEXT_SCALE_CAP_CSS: &str = "--azul-text-scale-max: 1;";
 
 /// Declares [`GRID_TEXT_SCALE_CAP_CSS`] on a `Dom`'s root node as an inline declaration of that node (as the chrome's cap is declared, and
-/// where the tests of the caps read it: `dom.root.style`), not as a stylesheet of the subtree.
+/// where the tests of the caps read it: `dom.root.style`), not as a stylesheet of the subtree. It goes AFTER the node's `with_css_props`
+/// or `with_style`: those replace the node's inline rules, and the cap with them.
 pub(crate) trait PinTextScale: Sized {
     /// `self` with its root node's own style pinning the system's text size.
     #[must_use]
