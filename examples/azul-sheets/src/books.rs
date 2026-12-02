@@ -21,6 +21,9 @@ use azul_appkit::docs::{self, DocRow, DocSync};
 
 use crate::{worker::EngineMsg, AppState, DocInfo, Pending, ViewCache};
 
+/// The most renames (Save As) kept for the replies that are still on their way under an old id.
+const MAX_RENAMES: usize = 32;
+
 /// The most workbooks open at once. Each has an engine thread of its own (a 256 MB stack, reserved and used only as the workbook
 /// needs it), and a person rarely works in more than a few spreadsheets at a time.
 pub const MAX_BOOKS: usize = 8;
@@ -286,6 +289,36 @@ impl AppState {
         }
         self.order.remove(closed_at);
         Some(self.doc.id.clone())
+    }
+
+    /// The workbook on screen gets the file id `new_id` (Save As): its row of the sidebar keeps its place, and a reply that was on its
+    /// way under the old id still finds it ([`Self::current_id`]).
+    pub fn rename_shown(&mut self, new_id: &str) {
+        let old = std::mem::replace(&mut self.doc.id, new_id.to_string());
+        if let Some(slot) = self.order.iter_mut().find(|i| **i == old) {
+            *slot = new_id.to_string();
+        }
+        if self.renamed.len() >= MAX_RENAMES {
+            self.renamed.remove(0);
+        }
+        self.renamed.push((old, new_id.to_string()));
+    }
+
+    /// The id workbook `id` has now: itself while it is open under that id, else the one a Save As gave it since (a reply carries the
+    /// id its message was sent under).
+    #[must_use]
+    pub fn current_id(&self, id: &str) -> String {
+        let mut id = id.to_string();
+        for _ in 0..=MAX_RENAMES {
+            if self.is_open(&id) {
+                break;
+            }
+            match self.renamed.iter().rev().find(|(old, _)| *old == id) {
+                Some((_, new)) => id = new.clone(),
+                None => break,
+            }
+        }
+        id
     }
 
     /// Sets the collaboration icon of workbook `id` (UI only).

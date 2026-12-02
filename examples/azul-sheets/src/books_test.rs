@@ -307,3 +307,34 @@ fn a_row_of_the_sidebar_names_its_workbook_by_position() {
     assert_eq!(s.id_at(2), None);
     assert_eq!(s.shown_index(), 1);
 }
+
+#[test]
+fn save_as_keeps_the_workbooks_row_and_a_reply_under_the_old_id_still_finds_it() {
+    let mut s = state();
+    let first = s.doc.id.clone();
+    s.blank = false;
+    open(&mut s, "second", "Second");
+    assert!(s.show_book(&first));
+    s.rename_shown("copy-of-first");
+    assert_eq!(s.doc.id, "copy-of-first");
+    assert_eq!(s.order, vec!["copy-of-first".to_string(), "second".to_string()], "the row stays where it was");
+    assert!(!s.is_open(&first));
+    assert_eq!(s.current_id(&first), "copy-of-first", "a reply sent under the old id is for the copy now");
+    assert_eq!(s.current_id("second"), "second", "an open workbook is itself");
+    assert_eq!(s.current_id("never-was"), "never-was", "an id nobody renamed stays as it is");
+    // renamed again: the chain is followed
+    s.rename_shown("copy-two");
+    assert_eq!(s.current_id(&first), "copy-two");
+    assert_eq!(s.doc_rows()[0].name, s.doc.title);
+}
+
+#[test]
+fn only_the_newest_renames_are_kept() {
+    let mut s = state();
+    let first = s.doc.id.clone();
+    for i in 0..(MAX_RENAMES + 5) {
+        s.rename_shown(&format!("id-{i}"));
+    }
+    assert_eq!(s.renamed.len(), MAX_RENAMES);
+    assert_eq!(s.current_id(&first), first, "the oldest rename is forgotten: its id is nobody's");
+}

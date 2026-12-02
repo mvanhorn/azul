@@ -371,6 +371,8 @@ pub struct AppState {
     pub phone: bool,
     /// The workbook whose quick-action sheet is open (a long press on its row, on a phone).
     pub sheet_book: Option<String>,
+    /// Save As renames, `(old id, new id)`, newest last: a reply that was on its way under the old id (`AppState::current_id`).
+    pub renamed: Vec<(String, String)>,
     /// The size the person dragged the pane to (0: the default).
     pub pane_size: f32,
     /// What the person chose in the chart pane.
@@ -432,6 +434,7 @@ impl AppState {
             sidebar_chosen: false,
             phone: false,
             sheet_book: None,
+            renamed: Vec::new(),
             pane_size: 0.0,
             chart: ui_chart::ChartDraft::default(),
         }
@@ -1023,6 +1026,7 @@ extern "C" fn on_reply(mut app: RefAny, mut msg: RefAny, mut info: CallbackInfo)
         return Update::DoNothing;
     };
     let s = &mut *guard;
+    let book = s.current_id(&book);
     if s.is_open(&book) {
         // a workbook that is not on screen is on screen for the moment its reply is applied
         s.with_book(&book, |s| apply_reply(&mut info, &handle, s, reply, io));
@@ -3617,7 +3621,7 @@ extern "C" fn on_new_sample(mut data: RefAny, mut info: CallbackInfo) -> Update 
 
 extern "C" fn on_save_as(mut data: RefAny, mut info: CallbackInfo) -> Update {
     with_app(&mut data, &mut info, |info, app, s| {
-        s.doc.id = storage::new_id();
+        s.rename_shown(&storage::new_id());
         s.doc.title = t_args("azsheets-copy-title", &[("title", Arg::from(&s.doc.title))]);
         save(info, app, s);
         s.screen = Screen::Workbook;
