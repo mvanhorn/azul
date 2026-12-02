@@ -1880,12 +1880,14 @@ class AndroidBuildAllScriptTest(unittest.TestCase):
                                       "AzMaps",
                                       "AzMeet",
                                       "AzPaint",
+                                      "AzSheets",
                                       "AzWidgets",
                                       "AzWriter"])
         self.assertEqual(builds["mobile-e2e"], ["AzCalendar",
                                                 "AzMail",
                                                 "AzMaps",
                                                 "AzPaint",
+                                                "AzSheets",
                                                 "AzWidgets",
                                                 "AzWriter"])
         self.assertEqual(builds["mobile-e2e-iroh"], ["AzCompanion", "AzMeet", "AzSelfTest"])   # AzSelfTest: QA only, and its LAN row uses iroh
