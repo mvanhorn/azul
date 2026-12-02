@@ -54,6 +54,36 @@ fn a_picked_folders_trailing_slash_is_left_out() {
 }
 
 #[test]
+fn escape_and_the_phones_back_close_the_topmost_thing_one_per_press() {
+    let mut st = AppState::new(RefAny::new(0u8), std::env::temp_dir(), false);
+    assert_eq!(escape_closes(&st), None, "nothing open: the key is not taken, BACK leaves as the system does");
+    st.compact = true;
+    st.panel.open = true;
+    st.find.open = true;
+    st.phone.drawer = true;
+    st.palette = Some(Palette { kind: PaletteKind::Commands, query: String::new() });
+    // each press ends one thing: the overlays first, then the bars of the editor
+    let mut order = Vec::new();
+    while let Some(next) = escape_closes(&st) {
+        order.push(next);
+        match next {
+            Closes::Palette => st.palette = None,
+            Closes::Drawer => st.phone.drawer = false,
+            Closes::Sheet => st.panel.open = false,
+            Closes::Bars => {
+                st.find.open = false;
+                st.goto = None;
+            }
+        }
+    }
+    assert_eq!(order, [Closes::Palette, Closes::Drawer, Closes::Sheet, Closes::Bars]);
+    // a desktop's panel keeps Escape for the terminal in it (the shell's own key)
+    st.compact = false;
+    st.panel.open = true;
+    assert_eq!(escape_closes(&st), None);
+}
+
+#[test]
 fn a_view_shown_by_a_command_opens_the_drawer_on_a_phone_and_the_side_bar_on_a_desktop() {
     let mut st = AppState::new(RefAny::new(0u8), std::env::temp_dir(), false);
     st.compact = false;

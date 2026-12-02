@@ -228,9 +228,10 @@ def phone_steps(first_start, width=None, height=None, bars=None, terminal=False)
         # foot the root's foot
         s += layout_is("#__azcode_sheet", y=top + TOP_BAR, height=height - top - bottom - TOP_BAR)
     s += grip_keys("Down", "Down") + shot()                            # 8 and pushed down to its peek
-    # its header is out of reach at the grip: raised first, and let to settle (a click in the middle of the animation lands where the
-    # button was)
-    s += grip_keys("Up") + settle() + click("#__azcode_panel-close") + missing("#__azcode_sheet")
+    # closed by Escape - which is what the system's BACK is to the app (the engine runs it as an Escape pass): the topmost thing goes, here
+    # the sheet (at any detent: the header with its close button is out of reach at the grip); the terminal's sheet below is closed with
+    # its close button
+    s += press("escape") + missing("#__azcode_sheet")
     if terminal:
         s += click("#__azcode_status-terminal") + rest(2000) + exists("#__azcode_sheet", "#__azcode_terminal", "#__azcode_terminal-bar")
         s += shot()                                                    # 9 the terminal in the sheet: a shell, its tabs and buttons in a bar

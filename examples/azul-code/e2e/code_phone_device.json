@@ -406,38 +406,12 @@
         "op": "take_screenshot"
       },
       {
-        "op": "focus_node",
-        "selector": ".__azul-native-bottom-sheet-grip"
-      },
-      {
-        "op": "wait_frame"
-      },
-      {
         "op": "key_down",
-        "key": "Up"
+        "key": "escape"
       },
       {
         "op": "key_up",
-        "key": "Up"
-      },
-      {
-        "op": "wait_frame"
-      },
-      {
-        "op": "wait_frame"
-      },
-      {
-        "op": "wait_frame"
-      },
-      {
-        "op": "wait_frame"
-      },
-      {
-        "op": "wait_settled"
-      },
-      {
-        "op": "click",
-        "selector": "#__azcode_panel-close"
+        "key": "escape"
       },
       {
         "op": "wait_frame"

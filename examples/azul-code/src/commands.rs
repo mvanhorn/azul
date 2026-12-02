@@ -608,22 +608,57 @@ pub fn handle_key(
     }
     match key {
         VirtualKeyCode::F3 if !m.primary_down() => st.step_match(!m.shift),
-        // A phone's drawer closes on Escape (a hardware keyboard, a test) as on its scrim.
-        VirtualKeyCode::Escape if st.phone.drawer && st.palette.is_none() => st.phone.drawer = false,
-        VirtualKeyCode::Escape if st.palette.is_some() => {
-            st.palette = None;
-            if has_file {
+        // Escape - and the system's BACK, which the engine runs as an Escape pass - closes the topmost thing, one per press; where
+        // there is nothing to close the key is not taken (and BACK leaves the app as the system does).
+        VirtualKeyCode::Escape => match escape_closes(st) {
+            Some(Closes::Palette) => {
+                st.palette = None;
+                if has_file {
+                    focus_soon(info, ids::EDITOR.as_str());
+                }
+            }
+            Some(Closes::Drawer) => st.phone.drawer = false,
+            Some(Closes::Sheet) => crate::terminal::close(st, info),
+            Some(Closes::Bars) => {
+                st.find.open = false;
+                st.goto = None;
                 focus_soon(info, ids::EDITOR.as_str());
             }
-        }
-        VirtualKeyCode::Escape if st.find.open || st.goto.is_some() => {
-            st.find.open = false;
-            st.goto = None;
-            focus_soon(info, ids::EDITOR.as_str());
-        }
+            None => return false,
+        },
         _ => return false,
     }
     true
+}
+
+/// What Escape (and the phone's BACK) closes next.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Closes {
+    /// The palette over the window.
+    Palette,
+    /// The phone's drawer, over its scrim.
+    Drawer,
+    /// The phone's panel, the bottom sheet (a desktop's panel keeps Escape for the terminal in it).
+    Sheet,
+    /// The find and go-to bars.
+    Bars,
+}
+
+/// The topmost thing Escape closes, `None` when nothing is open that it closes: the overlays first (the palette, the drawer, the sheet),
+/// then the bars of the editor.
+#[must_use]
+pub fn escape_closes(st: &AppState) -> Option<Closes> {
+    if st.palette.is_some() {
+        Some(Closes::Palette)
+    } else if st.phone.drawer {
+        Some(Closes::Drawer)
+    } else if st.compact && st.panel.open {
+        Some(Closes::Sheet)
+    } else if st.find.open || st.goto.is_some() {
+        Some(Closes::Bars)
+    } else {
+        None
+    }
 }
 
 // ==== The focus of a node the next build makes ====
