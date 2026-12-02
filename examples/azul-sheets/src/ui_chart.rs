@@ -26,8 +26,8 @@ pub(crate) static KINDS: [(ChartKind, &str); 7] = [
     (ChartKind::Donut, "azsheets-chart-kind-donut"),
 ];
 
-/// The preview's size in px: a pane of a desktop is a few hundred px wide and a phone is 360 dp.
-const PREVIEW_WIDTH: f32 = 300.0;
+/// The preview's size in px: the pane of a desktop is 320 px wide by default (less its padding) and a phone is 360 dp.
+const PREVIEW_WIDTH: f32 = 280.0;
 const PREVIEW_HEIGHT: f32 = 220.0;
 
 /// What the person chose in the pane.
