@@ -1,8 +1,8 @@
-//! A `.show` file from outside the data tree becomes a deck of its own; a picture's answer names
-//! the deck it went to.
+//! A `.show` file from outside the data tree becomes a deck of its own, with the pictures that are
+//! inside it; a picture's answer names the deck it went to.
 
 use super::*;
-use crate::model::{sample_deck, Theme};
+use crate::model::{sample_deck, Element, ElementKind, Frame, ImageFit, Theme};
 
 fn temp_root(tag: &str) -> PathBuf {
     let nanos = std::time::SystemTime::now()
@@ -14,11 +14,27 @@ fn temp_root(tag: &str) -> PathBuf {
     dir
 }
 
-fn imported(drive: &LocalDrive, path: &Path, id: &str) -> Result<Box<Deck>, String> {
+/// The deck and the pictures a `.show` file gave (the pictures are in `drive`, in the folder of deck `id`, as well).
+fn imported_whole(drive: &LocalDrive, path: &Path, id: &str) -> Result<LoadedDeck, String> {
     match run_job(drive, Job::ImportDeck { path: path.to_path_buf(), id: id.to_string() }) {
         Outcome::Imported(result) => result,
         other => panic!("{other:?}"),
     }
+}
+
+fn imported(drive: &LocalDrive, path: &Path, id: &str) -> Result<Box<Deck>, String> {
+    imported_whole(drive, path, id).map(|(deck, _pictures)| deck)
+}
+
+/// The sample deck `id` with one picture element on its first slide for each of `keys`.
+fn deck_with_pictures(id: &str, keys: &[&str]) -> Deck {
+    let mut deck = sample_deck(id, Theme::office());
+    for key in keys {
+        let at = deck.mint();
+        let frame = Frame::new(0.0, 0.0, 100.0, 100.0);
+        deck.slides[0].elements.push(Element::new(at, frame, ElementKind::Image { media: (*key).to_string(), fit: ImageFit::Contain }));
+    }
+    deck
 }
 
 #[test]
@@ -79,13 +95,161 @@ fn a_deck_is_exported_as_a_show_file_the_import_reads_back() {
     let root = temp_root("round");
     let drive = local_drive(root.clone());
     let deck = sample_deck("d", Theme::office());
-    let key = match run_job(&drive, Job::Export { name: String::from("Azlin Workspace.show"), bytes: deck.to_json().into_bytes() }) {
+    let key = match run_job(&drive, Job::ExportDeck { name: String::from("Azlin Workspace.show"), deck: Box::new(deck.clone()) }) {
         Outcome::Exported(Ok(key)) => key,
         other => panic!("{other:?}"),
     };
     assert_eq!(key, "show/exports/Azlin Workspace.show");
     let back = imported(&drive, &root.join(&key), "copy").expect("a deck");
     assert_eq!(back.slides, deck.slides);
+    let text = std::fs::read_to_string(root.join(&key)).expect("the file");
+    assert!(!text.contains("\"media\":"), "a deck with no picture has no media field");
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
+fn a_deck_with_pictures_is_exported_with_them_and_imported_with_them() {
+    let root = temp_root("pictures");
+    let drive = local_drive(root.clone());
+    let deck = deck_with_pictures("source", &["media/a.png", "media/b-0000beef.jpg"]);
+    drive.put(&media_key("source", "media/a.png"), &[1, 2, 3]).expect("a picture");
+    drive.put(&media_key("source", "media/b-0000beef.jpg"), &[0xff, 0xd8, 0, 7]).expect("a picture");
+    let key = match run_job(&drive, Job::ExportDeck { name: String::from("with pictures.show"), deck: Box::new(deck.clone()) }) {
+        Outcome::Exported(Ok(key)) => key,
+        other => panic!("{other:?}"),
+    };
+    // the file is the deck's JSON with the pictures beside it as base64
+    let text = std::fs::read_to_string(root.join(&key)).expect("the file");
+    let file: serde_json::Value = serde_json::from_str(&text).expect("JSON");
+    assert_eq!(file["title"], deck.title.as_str());
+    assert_eq!(file["media"]["media/a.png"], "AQID");
+    // another device (a data folder of its own) opens it: the deck, and its pictures where a load finds them
+    let elsewhere = temp_root("pictures-elsewhere");
+    let other = local_drive(elsewhere.clone());
+    let (back, pictures) = imported_whole(&other, &root.join(&key), "copy").expect("a deck");
+    assert_eq!(back.slides, deck.slides);
+    assert_eq!(
+        pictures,
+        vec![(String::from("media/a.png"), vec![1, 2, 3]), (String::from("media/b-0000beef.jpg"), vec![0xff, 0xd8, 0, 7])]
+    );
+    assert_eq!(other.get(&media_key("copy", "media/a.png")).expect("stored"), vec![1, 2, 3]);
+    // the window saves the imported deck at once; opened again from the data folder it has its pictures
+    match run_job(&other, Job::Save { deck: back }) {
+        Outcome::Saved(Ok(id)) => assert_eq!(id, "copy"),
+        unexpected => panic!("{unexpected:?}"),
+    }
+    match run_job(&other, Job::Load { id: String::from("copy") }) {
+        Outcome::Loaded(Ok((loaded, media))) => {
+            assert_eq!(loaded.slides, deck.slides);
+            assert_eq!(media, pictures);
+        }
+        unexpected => panic!("{unexpected:?}"),
+    }
+    let _ = std::fs::remove_dir_all(root);
+    let _ = std::fs::remove_dir_all(elsewhere);
+}
+
+#[test]
+fn a_picture_the_deck_does_not_use_and_a_key_that_leaves_its_folder_are_never_written() {
+    let root = temp_root("hostile");
+    let drive = local_drive(root.clone());
+    let deck = deck_with_pictures("d", &["media/ok.png", "media/../../escape.png", "media/sub/dir.png"]);
+    let mut file = serde_json::to_value(&deck).expect("the deck");
+    file["media"] = serde_json::json!({
+        "media/ok.png": "AQID",
+        "media/../../escape.png": "AQID",
+        "media/sub/dir.png": "AQID",
+        "media/unused.png": "AQID",
+    });
+    let path = root.join("hostile.show");
+    std::fs::write(&path, file.to_string()).expect("the file");
+    let (_, pictures) = imported_whole(&drive, &path, "x").expect("a deck");
+    let keys: Vec<&str> = pictures.iter().map(|(key, _)| key.as_str()).collect();
+    assert_eq!(keys, ["media/ok.png"]);
+    assert!(root.join("show/x/media/ok.png").is_file());
+    assert!(!root.join("show/x/media/unused.png").exists(), "what the deck does not use is not read");
+    assert!(!root.join("show/x/media/sub").exists() && !root.join("show/escape.png").exists() && !root.join("escape.png").exists());
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
+fn a_picture_that_is_no_base64_is_a_placeholder_and_the_deck_still_opens() {
+    let root = temp_root("badbase64");
+    let drive = local_drive(root.clone());
+    let deck = deck_with_pictures("d", &["media/a.png"]);
+    let mut file = serde_json::to_value(&deck).expect("the deck");
+    file["media"] = serde_json::json!({ "media/a.png": "***not base64***" });
+    let path = root.join("bad.show");
+    std::fs::write(&path, file.to_string()).expect("the file");
+    let (back, pictures) = imported_whole(&drive, &path, "x").expect("a deck");
+    assert_eq!(back.slides, deck.slides);
+    assert!(pictures.is_empty());
+    assert!(!root.join("show/x/media/a.png").exists());
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
+fn pictures_over_the_cap_make_no_export_and_a_file_with_too_many_loses_the_ones_past_it() {
+    let root = temp_root("cap");
+    let drive = local_drive(root.clone());
+    let deck = deck_with_pictures("d", &["media/a.png", "media/b.png"]);
+    drive.put(&media_key("d", "media/a.png"), &[0; 600]).expect("a picture");
+    drive.put(&media_key("d", "media/b.png"), &[0; 600]).expect("a picture");
+    let said = show_file(&drive, &deck, 1000).expect_err("1200 bytes of pictures in a file of 1000");
+    assert!(said.contains("do not fit one file"), "{said}");
+    assert!(show_file(&drive, &deck, 1200).is_ok(), "exactly the cap fits");
+    let both: BTreeMap<String, String> = ["media/a.png", "media/b.png"].iter().map(|key| ((*key).to_string(), STANDARD.encode([0_u8; 600]))).collect();
+    let kept = pictures_in(&deck, both, 1000);
+    assert_eq!(kept.len(), 1, "the second picture is past the cap");
+    assert_eq!(kept[0].0, "media/a.png");
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
+fn a_picture_a_folder_lacks_is_left_out_of_the_file_as_a_load_leaves_it_a_placeholder() {
+    let root = temp_root("lacks");
+    let drive = local_drive(root.clone());
+    let deck = deck_with_pictures("d", &["media/there.png", "media/gone.png"]);
+    drive.put(&media_key("d", "media/there.png"), &[9]).expect("a picture");
+    let bytes = show_file(&drive, &deck, limits::MAX_FILE_PICTURE_BYTES).expect("a file");
+    let file: serde_json::Value = serde_json::from_slice(&bytes).expect("JSON");
+    let media = file["media"].as_object().expect("a media field");
+    assert_eq!(media.keys().map(String::as_str).collect::<Vec<_>>(), ["media/there.png"]);
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
+fn the_pictures_a_file_may_carry_fit_the_file_the_kit_opens() {
+    // base64 writes four characters for every three bytes, and the deck's own JSON needs room of its own
+    let text = limits::MAX_FILE_PICTURE_BYTES.div_ceil(3) * 4;
+    assert!(text as u64 + (4 << 20) <= azul_appkit::docs::MAX_OPEN_BYTES, "{text} bytes of base64");
+}
+
+#[test]
+fn a_picture_key_is_one_plain_name_under_media() {
+    for key in ["media/a.png", "media/6f1c0d9e-0f64.jpeg", "media/photo-0000beef.png", "media/UPPER.PNG"] {
+        assert!(good_media_key("d", key), "{key}");
+    }
+    for key in ["a.png", "media/", "media/a/b.png", "media/../x.png", "media/..", "media/.", "media\\a.png", "other/a.png", "/media/a.png", "media/a\u{0}.png"] {
+        assert!(!good_media_key("d", key), "{key:?}");
+    }
+}
+
+#[test]
+fn the_name_a_picture_file_is_given_is_a_key_of_the_decks_folder_whatever_its_extension() {
+    let root = temp_root("names");
+    let drive = local_drive(root.clone());
+    let file = root.join("my photo.jp+g");
+    std::fs::write(&file, [1_u8, 2, 3]).expect("a picture");
+    match run_job(&drive, Job::ImportFile { deck: String::from("d"), path: file }) {
+        Outcome::MediaStored(Ok((deck, key, bytes))) => {
+            assert_eq!(deck, "d");
+            assert!(good_media_key("d", &key), "{key}");
+            assert!(key.starts_with("media/myphoto-") && key.ends_with(".jpg"), "{key}");
+            assert_eq!(bytes, vec![1, 2, 3]);
+        }
+        other => panic!("{other:?}"),
+    }
     let _ = std::fs::remove_dir_all(root);
 }
 
