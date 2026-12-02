@@ -124,6 +124,13 @@ fn pictures_in(deck: &Deck, mut media: BTreeMap<String, String>, cap: usize) -> 
     pictures
 }
 
+/// How many pictures `deck` uses that are not among the `arrived` ones (a file of an older version has none inside, a damaged one has
+/// some unreadable, a stranger's has keys that lead out of the folder): each is a placeholder in the window, and the person is told how many.
+#[must_use]
+pub fn pictures_missing(deck: &Deck, arrived: &[(String, Vec<u8>)]) -> usize {
+    media_of(deck).len().saturating_sub(arrived.len())
+}
+
 /// A deck as the Open page lists it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeckSummary {
@@ -187,7 +194,8 @@ fn why(e: DriveError) -> String {
 /// A `.show` file read as a deck of its own: through the kit's one way to read a file outside the
 /// data tree, as UTF-8 JSON, refused when it is no deck (`Deck::from_json`); the deck takes `id`.
 /// The pictures inside the file (`pictures_in`) are written to the new deck's folder on `drive`, as
-/// a deck made here has them, and given back for the window to show.
+/// a deck made here has them, then the deck itself (`deck.json`, last: a deck that is listed has its
+/// pictures); the deck and its pictures are given back for the window to show, written already.
 fn import_deck(drive: &dyn Drive, path: &Path, id: String) -> Result<LoadedDeck, String> {
     let bytes = azul_appkit::files::read_outside(path)?;
     let text = String::from_utf8(bytes).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -198,6 +206,7 @@ fn import_deck(drive: &dyn Drive, path: &Path, id: String) -> Result<LoadedDeck,
     for (key, bytes) in &pictures {
         drive.put(&media_key(&deck.id, key), bytes).map_err(why)?;
     }
+    drive.put(&deck_key(&deck.id), deck.to_json().as_bytes()).map_err(why)?;
     Ok((Box::new(deck), pictures))
 }
 

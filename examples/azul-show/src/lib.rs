@@ -481,12 +481,15 @@ extern "C" fn on_storage_done(mut app: RefAny, mut msg: RefAny, mut info: Callba
         Outcome::Imported(Ok((deck, media))) => {
             let id = deck.id.clone();
             let name = deck.title.clone();
-            // a deck of its own, pictures and all: written into the data tree at once (the pictures are there already)
-            if commands::open_deck(st, *deck, decode_pictures(media), false) {
-                if let Some(at) = st.index_of(&id) {
-                    commands::save_at(st, &mut info, &handle, at);
-                }
-                st.message = t_args("azshow-imported", &[("name", Arg::from(name))]);
+            let missing = storage::pictures_missing(&deck, &media);
+            // a deck of its own, pictures and all: the storage thread wrote it into the data tree (the pictures first, then
+            // deck.json), so no write is left to answer with "Saved ..." over the sentence that says what was opened
+            if commands::open_deck(st, *deck, decode_pictures(media), true) {
+                st.message = if missing == 0 {
+                    t_args("azshow-imported", &[("name", Arg::from(name))])
+                } else {
+                    t_args("azshow-imported-missing", &[("name", Arg::from(name)), ("count", Arg::from(missing))])
+                };
                 println!("AZSHOW_IMPORTED {id}");
             }
         }

@@ -48,6 +48,7 @@ fn a_show_file_is_read_as_a_deck_with_the_id_it_is_given() {
     assert_eq!(back.id, "a-fresh-id", "a copy next to the deck of the same file that is open");
     assert_eq!(back.title, deck.title);
     assert_eq!(back.slides, deck.slides);
+    assert!(root.join("show/a-fresh-id/deck.json").is_file(), "the import wrote the deck into the data tree");
     let _ = std::fs::remove_dir_all(root);
 }
 
@@ -133,11 +134,8 @@ fn a_deck_with_pictures_is_exported_with_them_and_imported_with_them() {
         vec![(String::from("media/a.png"), vec![1, 2, 3]), (String::from("media/b-0000beef.jpg"), vec![0xff, 0xd8, 0, 7])]
     );
     assert_eq!(other.get(&media_key("copy", "media/a.png")).expect("stored"), vec![1, 2, 3]);
-    // the window saves the imported deck at once; opened again from the data folder it has its pictures
-    match run_job(&other, Job::Save { deck: back }) {
-        Outcome::Saved(Ok(id)) => assert_eq!(id, "copy"),
-        unexpected => panic!("{unexpected:?}"),
-    }
+    assert_eq!(pictures_missing(&back, &pictures), 0, "every picture of the deck arrived");
+    // the import wrote the deck itself (the pictures first): opened again from the data folder it has its pictures
     match run_job(&other, Job::Load { id: String::from("copy") }) {
         Outcome::Loaded(Ok((loaded, media))) => {
             assert_eq!(loaded.slides, deck.slides);
@@ -163,9 +161,10 @@ fn a_picture_the_deck_does_not_use_and_a_key_that_leaves_its_folder_are_never_wr
     });
     let path = root.join("hostile.show");
     std::fs::write(&path, file.to_string()).expect("the file");
-    let (_, pictures) = imported_whole(&drive, &path, "x").expect("a deck");
+    let (back, pictures) = imported_whole(&drive, &path, "x").expect("a deck");
     let keys: Vec<&str> = pictures.iter().map(|(key, _)| key.as_str()).collect();
     assert_eq!(keys, ["media/ok.png"]);
+    assert_eq!(pictures_missing(&back, &pictures), 2, "the two the deck uses and the file names badly are told as missing");
     assert!(root.join("show/x/media/ok.png").is_file());
     assert!(!root.join("show/x/media/unused.png").exists(), "what the deck does not use is not read");
     assert!(!root.join("show/x/media/sub").exists() && !root.join("show/escape.png").exists() && !root.join("escape.png").exists());
@@ -184,7 +183,22 @@ fn a_picture_that_is_no_base64_is_a_placeholder_and_the_deck_still_opens() {
     let (back, pictures) = imported_whole(&drive, &path, "x").expect("a deck");
     assert_eq!(back.slides, deck.slides);
     assert!(pictures.is_empty());
+    assert_eq!(pictures_missing(&back, &pictures), 1);
     assert!(!root.join("show/x/media/a.png").exists());
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
+fn a_file_of_an_older_version_has_no_pictures_inside_and_the_person_is_told_how_many_are_missing() {
+    let root = temp_root("older");
+    let drive = local_drive(root.clone());
+    let deck = deck_with_pictures("d", &["media/a.png", "media/b.png"]);
+    let path = root.join("older.show");
+    std::fs::write(&path, deck.to_json()).expect("the file");
+    let (back, pictures) = imported_whole(&drive, &path, "x").expect("a deck");
+    assert_eq!(back.slides, deck.slides);
+    assert!(pictures.is_empty());
+    assert_eq!(pictures_missing(&back, &pictures), 2);
     let _ = std::fs::remove_dir_all(root);
 }
 
