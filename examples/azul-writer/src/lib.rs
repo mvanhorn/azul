@@ -121,6 +121,11 @@ pub const SHORTCUTS: [Shortcut; 15] = [
 /// start, before the window - not from a callback), through the kit's one
 /// way to read a file outside the data tree.
 fn import_at_start(path: &std::path::Path) -> Option<azul::widgets::RichTextDoc> {
+    // the same cap as every file that comes in from outside (`commands::open_external`)
+    if let Some(sentence) = azul_appkit::share::open_refusal_at(path, commands::OPEN_CAP_BYTES) {
+        eprintln!("[azwriter] {sentence}");
+        return None;
+    }
     let read = azul_appkit::files::read_outside(path).map(Some);
     match commands::imported(&path.display().to_string(), read) {
         Ok(doc) => Some(doc),
