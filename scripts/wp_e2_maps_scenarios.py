@@ -478,17 +478,14 @@ def files():
         "only_on": PHONES,
         "steps": layers_steps(),
     }]
-    # The shells of a phone run the app's open handler for what simulate_open queues; the headless window of a desktop host does not pump the open
-    # queue (dll/src/desktop/shell2/headless/mod.rs pumps the notifications and the global hotkeys only), so there the walk is PENDING with that
-    # reason, never red, and it comes back when the headless window delivers (run 46993007871: no AZMAPS_OPEN line, no place card).
+    # The e2e op simulate_open queues a request and the loop's own pass runs the app's handler: on a phone's shell, and on the headless window of a
+    # desktop host since 5e1c6305e1 (it pumped the open queue not at all before: run 46993007871 saw no handler run).
     open_text = ("The system's open request (the e2e op simulate_open) opens a place from a geo: link, searches the name a geo:0,0?q= link asks "
                  "for, takes coordinates sent as a text for a place and refuses a link that is no place with a notice. Pictures, in order: 1 the "
                  "place a geo link names, 2 the results of the name a link asks for.")
     out["maps_open_phone.json"] = [{
         "name": "azul_maps_open_geo_links_and_texts_phone_host",
         "description": "In a Pixel 8 sized window. " + open_text,
-        "pending": "the headless window does not pump the open queue, so simulate_open never reaches the app's handler on a desktop host "
-                   "(the shells of a phone do): the engine's, WP-F's; the same walk runs on a phone (maps_open_device.json)",
         "only_on": DESKTOPS,
         "steps": window("pixel8", 411, 914, "pixel8") + open_steps(),
     }]
