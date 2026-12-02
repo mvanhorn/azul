@@ -113,8 +113,11 @@ extern "C" fn render_results(mut data: RefAny, info: VirtualViewCallbackInfo) ->
     #[allow(clippy::cast_precision_loss)]
     let total = (rows.len() as f32 * row_h).max(1.0);
     let (first, end) = window_of_rows(rows.len(), info.scroll_offset.y, height, row_h);
+    // the rows are a DOM of their own: the phone's cap of the chrome's text size is declared on its root as well (it does not cross the
+    // VirtualView's border)
+    let cap = if st.compact { crate::phone_model::chrome_scale_css() } else { String::new() };
     let mut root = Dom::create_div().with_css(format!(
-        "display: flex; flex-direction: column; width: {width}px;"
+        "display: flex; flex-direction: column; width: {width}px; {cap}"
     ));
     for (i, row) in rows[first..end].iter().enumerate() {
         root.add_child(row_dom(&handle, st, first + i, *row, row_h));
