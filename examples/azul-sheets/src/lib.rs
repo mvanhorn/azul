@@ -1938,9 +1938,11 @@ fn band(s: &AppState, app: &RefAny, phone: bool) -> Dom {
     } else {
         "width: 180px; flex-grow: 0; flex-shrink: 0;"
     };
-    let mut top = Dom::create_div().with_css(
-        "display: flex; flex-direction: row; align-items: center; flex-grow: 0; min-width: 0px; margin-bottom: 6px;",
-    );
+    // a touch screen's fields and buttons are 48 px tall: two rows must still fit the band, so a phone keeps its padding tight
+    let (padding, gap) = if phone { ("2px 8px", "0px") } else { ("6px 12px", "6px") };
+    let mut top = Dom::create_div().with_css(format!(
+        "display: flex; flex-direction: row; align-items: center; flex-grow: 0; min-width: 0px; margin-bottom: {gap};"
+    ));
     if !phone {
         top.add_child(
             Dom::create_p_with_text(label("azsheets-range"))
@@ -1972,10 +1974,10 @@ fn band(s: &AppState, app: &RefAny, phone: bool) -> Dom {
         .with_child(input);
     Dom::create_div()
         .with_id(ids::FORMULA_ROW)
-        .with_css(
+        .with_css(format!(
             "display: flex; flex-direction: column; justify-content: center; flex-grow: 1; min-width: 0px; \
-             padding: 6px 12px; box-sizing: border-box;",
-        )
+             padding: {padding}; box-sizing: border-box;"
+        ))
         .with_child(top)
         .with_child(bottom)
 }
