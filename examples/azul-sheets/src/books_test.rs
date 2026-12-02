@@ -27,7 +27,7 @@ fn book(tag: u32, cache: &Arc<ViewCache>) -> Book {
         sheet: tag,
         view: CellGridView::create(),
         zoom: 100 + tag,
-        show_headers: tag % 2 == 0,
+        show_headers: tag.is_multiple_of(2),
         doc: DocInfo {
             id: format!("book-{tag}"),
             title: format!("Book {tag}"),
@@ -36,7 +36,7 @@ fn book(tag: u32, cache: &Arc<ViewCache>) -> Book {
         name_box: Some(format!("name{tag}")),
         renaming: Some((tag, format!("sheet{tag}"))),
         collab: tag % 2 == 1,
-        save_failed: tag % 2 == 0,
+        save_failed: tag.is_multiple_of(2),
         saving: tag as usize + 1,
         blank: false,
         last_change: u64::from(tag) * 10,
