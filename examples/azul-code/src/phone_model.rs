@@ -22,6 +22,13 @@ pub const DESKTOP_HEIGHT: f32 = 800.0;
 pub const TOUCH: f32 = 48.0;
 /// The top bar's height, px: a finger's 48 under the hairline that ends it (the device audit measured 47 in a bar of 48).
 pub const TOP_BAR: f32 = 49.0;
+/// The code view's font size and line height at the system's text size 1.0, px (what the widget draws by default; the editor always sets both).
+pub const EDITOR_FONT: f32 = 13.0;
+/// See [`EDITOR_FONT`].
+pub const EDITOR_LINE: f32 = 19.0;
+/// How far the editor's text follows the system's text size up: the largest steps of the phones' settings (Android 2.0, iOS about 3.1) would
+/// leave a phone's width 14 columns of code.
+pub const EDITOR_SCALE_MAX: f32 = 2.0;
 /// The key row's height, px: its keys are a finger tall ([`TOUCH`]) with a little air above and below.
 pub const KEY_ROW: f32 = 56.0;
 /// The status bar's height, px: its segments are touch targets (Android asks 48 dp, iOS 44 pt) under the hairline that opens it.
@@ -46,6 +53,18 @@ pub const SHEET_COLLAPSED: f32 = 76.0;
 #[must_use]
 pub fn is_compact(width: f32, height: f32) -> bool {
     !(width.is_finite() && height.is_finite()) || width < COMPACT_WIDTH || height < COMPACT_HEIGHT
+}
+
+/// The factor the editor's font size and line height follow the system's text size by. The code view and the terminal lay their text on
+/// a grid of px boxes and pin the engine's own text scale (text twice as tall as its row would overlap the rows around it), so the size
+/// of the code is the app's to give: the user's text size, never smaller than the default (the code is laid on px rows) and at most
+/// [`EDITOR_SCALE_MAX`]; none known, or one that is no number, is 1.
+#[must_use]
+pub fn editor_scale(system_text_scale: Option<f32>) -> f32 {
+    match system_text_scale {
+        Some(scale) if scale.is_finite() => scale.clamp(1.0, EDITOR_SCALE_MAX),
+        _ => 1.0,
+    }
 }
 
 /// The drawer's width in a window `window_width` px wide: [`DRAWER_SHARE`] of it between

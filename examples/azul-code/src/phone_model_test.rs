@@ -76,3 +76,20 @@ fn a_keyboard_that_was_up_and_is_gone_ends_the_editing_and_one_never_seen_does_n
     p.observe(0.0);
     assert!(p.editing, "the keyboard is not up and was not seen since: the touch stands");
 }
+
+#[test]
+fn the_editors_text_follows_the_system_text_size_between_the_default_and_twice_of_it() {
+    assert_eq!(editor_scale(None), 1.0, "no preference known");
+    assert_eq!(editor_scale(Some(1.0)), 1.0);
+    assert_eq!(editor_scale(Some(1.3)), 1.3, "Android's largest step before 14");
+    assert_eq!(editor_scale(Some(2.0)), 2.0, "Android's largest since 14");
+    assert_eq!(editor_scale(Some(3.1)), EDITOR_SCALE_MAX, "iOS's largest accessibility size: the phone's width would be 14 columns");
+    assert_eq!(editor_scale(Some(0.85)), 1.0, "smaller text: the code stays on its px rows");
+    assert_eq!(editor_scale(Some(f32::NAN)), 1.0);
+    assert_eq!(editor_scale(Some(f32::INFINITY)), 1.0, "a size that is not finite is not followed");
+    // numbers of the constants: checked when the crate is compiled
+    const {
+        assert!(EDITOR_FONT > 0.0 && EDITOR_LINE >= EDITOR_FONT);
+    }
+}
+

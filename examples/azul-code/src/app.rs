@@ -516,6 +516,9 @@ pub struct AppState {
     /// The window is a phone's (narrow or short: [`crate::phone::is_compact`]), as the layout decided it through the engine's
     /// recorded size queries; the one answer every part of the window is built by.
     pub compact: bool,
+    /// The factor the code and the terminal follow the system's text size by ([`crate::phone::editor_scale`]); the layout reads it, and
+    /// builds the window again when the user's settings change.
+    pub editor_scale: f32,
     /// The side bar shows (Mod+B; a click on the active activity icon hides
     /// it).
     pub side_visible: bool,
@@ -577,6 +580,7 @@ impl AppState {
             writing_sample: false,
             window: (crate::phone::DESKTOP_WIDTH, crate::phone::DESKTOP_HEIGHT),
             compact: false,
+            editor_scale: 1.0,
             side_visible: true,
             side_ratio: 0.22,
             recent: Vec::new(),

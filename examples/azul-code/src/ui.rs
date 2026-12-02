@@ -549,6 +549,8 @@ fn breadcrumbs(doc: &Doc) -> Dom {
 pub(crate) fn code_view(app: &RefAny, st: &AppState, doc: &Doc) -> Dom {
     let (width, height) = editor_size(st);
     CodeView::create(doc.line_count)
+        .with_font_size(phone::EDITOR_FONT * st.editor_scale)
+        .with_line_height(phone::EDITOR_LINE * st.editor_scale)
         .with_id(ids::EDITOR)
         .with_accessibility_name(AzString::from(doc.name.as_str()))
         .with_view(doc.view.clone())

@@ -291,9 +291,13 @@ extern "C" fn layout(mut data: RefAny, info: LayoutCallbackInfo) -> Dom {
     let raw = azul_appkit::insets::Insets::of(&info);
     let size = raw.root_size(window);
     let insets = raw.inside_root();
+    // The code and the terminal are grids of px boxes, so the system's text size reaches them through the app (the widgets pin the
+    // engine's own scaling): reading the settings here declares the dependency, a change of them builds the window again.
+    let editor_scale = phone::editor_scale(info.get_accessibility_preferences().text_scale.into_option());
     if let Some(mut st) = data.downcast_mut::<AppState>() {
         st.window = size;
         st.compact = compact;
+        st.editor_scale = editor_scale;
         st.insets = insets;
         st.phone.observe(insets.keyboard);
     }

@@ -424,7 +424,7 @@ pub fn view(app: &RefAny, st: &AppState) -> Dom {
         Some(t) => TerminalView::create()
             .with_data_source(app.clone(), terminal_screen as TerminalViewDataSourceCallbackType)
             .with_on_event(app.clone(), on_terminal as TerminalViewOnEventCallbackType)
-            .with_font_size(FONT_SIZE)
+            .with_font_size(FONT_SIZE * st.editor_scale)
             .with_accessibility_name(AzString::from(t.title.as_str()))
             .with_id(ids::TERMINAL)
             .dom(),
