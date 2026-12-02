@@ -30,8 +30,8 @@ use azul::{
     str::String as AzString,
     svg::LogicalRect,
     widgets::{
-        AppFrame, FormFactor, Ribbon, RibbonButtonFace, Sidebar, SidebarState, StatusBarBand, TabLabels,
-        TabsInTitlebar,
+        AppFrame, FormFactor, Preview, Ribbon, RibbonButtonFace, Sidebar, SidebarState, StatusBarBand,
+        TabLabels, TabsInTitlebar,
     },
     window::{SystemBarMode, WindowCreateOptions},
 };
@@ -238,10 +238,19 @@ impl Shell {
         Self { strip, main_width, pad, sidebar, phone }
     }
 
-    /// The family's `AppFrame` around the pieces: the sidebar, `header` (the ribbon), `body` (the document), `footer` (the status bar)
-    /// and the phone's `sheet` over it all, padded by what the window keeps clear of. The frame carries `dom_id`.
+    /// The family's `AppFrame` around the pieces: the sidebar, `header` (the ribbon), `body` (the document), `footer` (the status bar),
+    /// the `preview` pane when the app has one open (opt-in: the document apps open it on demand) and the phone's `sheet` over it all,
+    /// padded by what the window keeps clear of. The frame carries `dom_id`.
     #[must_use]
-    pub fn frame(self, header: Dom, body: Dom, footer: Dom, sheet: Option<Dom>, dom_id: AzString) -> Dom {
+    pub fn frame(
+        self,
+        header: Dom,
+        body: Dom,
+        footer: Dom,
+        preview: Option<Preview>,
+        sheet: Option<Dom>,
+        dom_id: AzString,
+    ) -> Dom {
         let mut frame = AppFrame::create(header, body)
             .with_sidebar(self.sidebar)
             .with_footer(footer)
@@ -250,6 +259,9 @@ impl Shell {
         // where the strip ends: below the band it stands in
         if let Some(band) = self.strip.band.as_ref() {
             frame = frame.with_rail_top(band.height);
+        }
+        if let Some(preview) = preview {
+            frame = frame.with_preview(preview);
         }
         if let Some(sheet) = sheet {
             frame = frame.with_sheet(sheet);

@@ -56,5 +56,6 @@ pub(crate) fn editor_frame(st: &AppState, app: &RefAny, info: &LayoutCallbackInf
             lift: 0.0,
         },
     );
-    shell.frame(header, body, pages::status_bar(app, st, phone), ui_sheet::sheet(st, app, phone), ids::FRAME)
+    // no Preview: the text gets all the room
+    shell.frame(header, body, pages::status_bar(app, st, phone), None, ui_sheet::sheet(st, app, phone), ids::FRAME)
 }

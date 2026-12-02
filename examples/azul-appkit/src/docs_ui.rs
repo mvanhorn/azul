@@ -73,6 +73,18 @@ pub fn sync_status(sync: DocSync) -> SidebarStatus {
         .with_detail(t(sync.detail_key()))
 }
 
+/// The sentence a notice says when a document's sync pie is pressed: what the state means, and where collaboration stands (UI only,
+/// until the sync kit exists).
+#[must_use]
+pub fn status_notice(title: &str, sync: DocSync, collab: bool) -> String {
+    let mut said = format!("{title}: {}", t(sync.detail_key()));
+    if collab {
+        said.push(' ');
+        said.push_str(&t(docs::COLLAB_NOTE_KEY));
+    }
+    said
+}
+
 /// What the sidebar reported about the open documents.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DocEvent {

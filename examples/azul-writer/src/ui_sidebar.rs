@@ -19,10 +19,10 @@ use azul::{
     },
 };
 use azul_appkit::{
-    docs::{self, DocSync},
+    docs::DocSync,
     docs_ui::{self, DocEvent},
     flow::{self, Quick, WRITER_QUICK},
-    l10n::{label, t, t_args, Arg},
+    l10n::{label, t_args, Arg},
 };
 
 use crate::{
@@ -141,12 +141,7 @@ fn statuses(st: &AppState, doc: &model::DocumentModel) -> Vec<SidebarStatus> {
 /// where collaboration stands (UI only, until the sync kit exists).
 #[must_use]
 pub(crate) fn status_notice(title: &str, sync: DocSync, collab: bool) -> String {
-    let mut said = format!("{title}: {}", t(sync.detail_key()));
-    if collab {
-        said.push(' ');
-        said.push_str(&t(docs::COLLAB_NOTE_KEY));
-    }
-    said
+    docs_ui::status_notice(title, sync, collab)
 }
 
 /// Scrolls the document so that block `block` stands at the top of its page.

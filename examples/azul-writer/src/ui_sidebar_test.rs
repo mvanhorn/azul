@@ -5,6 +5,8 @@ use std::path::PathBuf;
 
 use azul::widgets::SidebarCollab;
 
+use azul_appkit::docs;
+
 use super::*;
 use crate::model::DocumentModel;
 
