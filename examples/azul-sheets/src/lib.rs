@@ -32,6 +32,7 @@
 
 pub mod args;
 pub mod books;
+pub mod chart_data;
 pub mod conditional_panel;
 pub mod engine;
 pub mod fake_engine;
@@ -48,6 +49,7 @@ pub mod ops;
 pub mod refs;
 pub mod sample;
 pub mod storage;
+mod ui_chart;
 mod ui_frame;
 mod ui_pane;
 mod ui_sheet;
@@ -370,6 +372,8 @@ pub struct AppState {
     pub sheet_book: Option<String>,
     /// The size the person dragged the pane to (0: the default).
     pub pane_size: f32,
+    /// What the person chose in the chart pane.
+    pub chart: ui_chart::ChartDraft,
 }
 
 impl AppState {
@@ -428,6 +432,7 @@ impl AppState {
             phone: false,
             sheet_book: None,
             pane_size: 0.0,
+            chart: ui_chart::ChartDraft::default(),
         }
     }
 
@@ -2179,11 +2184,7 @@ fn panel_content(s: &AppState, app: &RefAny) -> Option<(&'static str, Dom)> {
             let title = if s.show_replace { "azsheets-find-replace" } else { "azsheets-find" };
             Some((title, body().with_child(dialog.dom().with_id(ids::FIND))))
         }
-        Panel::Chart => {
-            let mut p = body();
-            p.add_child(line("azsheets-charts-later"));
-            Some(("azsheets-charts", p))
-        }
+        Panel::Chart => Some(("azsheets-charts", ui_chart::content(s, app))),
     }
 }
 
