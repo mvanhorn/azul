@@ -177,7 +177,7 @@ pub fn start() {
         _ => {}
     }
     // A phone's window draws under the system bars: the ribbon's strip takes the status bar's band.
-    let window = ribbon::for_the_phone(kit::window_options(
+    let window = azul_appkit::shell::for_the_phone(kit::window_options(
         &kit_ref,
         layout,
         (1280.0, 800.0),
@@ -232,7 +232,7 @@ extern "C" fn layout(mut data: RefAny, info: LayoutCallbackInfo) -> Dom {
     let _theme = info.get_theme();
     let app = data.clone();
     // The engine's one rule for a phone's layout, asked while the DOM is built (a resize across 600 dp builds it again).
-    let phone = ui_frame::is_phone();
+    let phone = azul_appkit::shell::is_phone();
     if let Some(mut st) = data.downcast_mut::<AppState>() {
         // The window's fonts, for the pagination thread.
         if st.fonts.is_none() {
@@ -242,7 +242,7 @@ extern "C" fn layout(mut data: RefAny, info: LayoutCallbackInfo) -> Dom {
         // The first layout says what the sidebar starts as: the rail on a phone, open on a desktop.
         if !st.sidebar_chosen {
             st.sidebar_chosen = true;
-            st.sidebar = ui_frame::initial_sidebar(phone);
+            st.sidebar = azul_appkit::shell::initial_sidebar(phone);
         }
     }
     let Some(guard) = data.downcast_ref::<AppState>() else {
@@ -251,10 +251,10 @@ extern "C" fn layout(mut data: RefAny, info: LayoutCallbackInfo) -> Dom {
     let st = &*guard;
     let title = st.title();
     let content = if kit::settings_open(&st.kit) {
-        ui_frame::clear_of_bars(column(vec![kit::title_row(&title), kit::settings_page(&st.kit, Vec::new())]), &info)
+        azul_appkit::shell::clear_of_bars(column(vec![kit::title_row(&title), kit::settings_page(&st.kit, Vec::new())]), &info)
     } else {
         match st.screen {
-            Screen::Backstage => ui_frame::clear_of_bars(
+            Screen::Backstage => azul_appkit::shell::clear_of_bars(
                 DocumentShell::create(Dom::create_div())
                     .office_shell()
                     .with_title_row(kit::title_row(&title))

@@ -131,8 +131,3 @@ fn the_sidebar_styles_and_the_ribbons_gallery_are_the_same_six_styles() {
     assert!(STYLES.len() <= 1000);
     assert!(STYLES.iter().all(|(key, _)| key.starts_with("azwriter-style-")));
 }
-
-#[test]
-fn a_window_draws_under_the_bars_only_on_a_phone_build() {
-    assert_eq!(draws_under_the_bars(), cfg!(any(target_os = "android", target_os = "ios")));
-}

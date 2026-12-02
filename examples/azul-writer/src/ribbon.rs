@@ -5,28 +5,28 @@
 //! editor's `is_current_format` / `is_current_kind`), not a flag of their own.
 //!
 //! The tab row is the window's title bar (no title row): on a phone it is a strip of icon squares
-//! in the status bar's band beside the camera cutout (`for_the_phone`, `status_band`), on a desktop
+//! in the status bar's band beside the camera cutout (azul-appkit's `shell`), on a desktop
 //! the tabs' text. A button shows EITHER its words OR its icon: words on a desktop, icons on a
 //! phone (the words are its name and its tooltip there); the formatting toggles of Font and
 //! Paragraph have no words, only icons, as in Word.
 
 use azul::{
     callbacks::{
-        ButtonOnClickCallbackType, CallbackInfo, DropDownOnChoiceChangeCallbackType, LayoutCallbackInfo, RefAny,
+        ButtonOnClickCallbackType, CallbackInfo, DropDownOnChoiceChangeCallbackType, RefAny,
         RibbonGalleryOnSelectCallbackType, RibbonOnTabClickCallbackType, Update,
     },
-    css::LogicalSize,
     dom::Dom,
     option::OptionString,
     str::String as AzString,
     widgets::{
-        DropDown, RibbonButtonFace, RichAlign, RichBlockKind, RichCheck, RichFormat, RichTableSize,
-        RichTextCommand, RichTextEditorState, Ribbon, RibbonGallery, RibbonGalleryCell, RibbonItem,
-        RibbonTab, StatusBarBand, TabLabels, TabsInTitlebar,
+        DropDown, RichAlign, RichBlockKind, RichCheck, RichFormat, RichTableSize, RichTextCommand,
+        RichTextEditorState, Ribbon, RibbonGallery, RibbonGalleryCell, RibbonItem, RibbonTab,
     },
-    window::{SystemBarMode, WindowCreateOptions},
 };
-use azul_appkit::ribbon::{button, column, group, icon_button, large, row, small, RibbonCommand};
+use azul_appkit::{
+    ribbon::{button, column, group, icon_button, large, row, small, RibbonCommand},
+    shell::{self, Strip},
+};
 
 use crate::{
     app::{command, AppState, Command, View, TABS, TAB_ICONS},
@@ -468,26 +468,6 @@ fn view_tab(app: &RefAny, st: &AppState) -> RibbonTab {
     RibbonTab::create(s(TABS[5])).with_icon(TAB_ICONS[5]).with_group(views).with_group(zoom).with_group(help)
 }
 
-/// The room the tab strip keeps at the window's edges for the OS's window controls the sidebar
-/// does not cover, the width it is laid out in, and where it stands.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Strip {
-    /// Room before the first tab (macOS's traffic lights, as far as the sidebar leaves them).
-    pub left: f32,
-    /// Room after the last tab (Linux's and Windows's controls over the strip).
-    pub right: f32,
-    /// The width the ribbon is laid out in, px.
-    pub width: f32,
-    /// Whether the window is a phone's: the tabs are icon squares, the buttons icons.
-    pub phone: bool,
-    /// How far the ribbon's content band keeps from the window's left edge: the phone's rail
-    /// stands beside it, below the tab row (`Sidebar::phone_content_inset`); 0 elsewhere.
-    pub content_inset: f32,
-    /// The status bar's band the tabs stand in, beside the camera, on a phone that draws under its
-    /// bars; none elsewhere (the tab row is an ordinary row then).
-    pub band: Option<StatusBarBand>,
-}
-
 /// The ribbon for the app's state: File (the location) and the five bands, the active tab the
 /// app's.
 #[must_use]
@@ -505,68 +485,13 @@ pub fn ribbon(app: &RefAny, st: &AppState, strip: &Strip) -> Dom {
         view_tab(app, st),
     ];
     let active = st.ribbon_tab.min(tabs.len() - 1);
-    let platform = azul_appkit::ui::tabs_in_titlebar();
-    let mut ribbon = Ribbon::create(tabs)
-        .with_active_tab(active)
-        .with_on_tab_click(app.clone(), on_tab_click as RibbonOnTabClickCallbackType)
-        // No title row over the ribbon: its tabs are the title bar.
-        .with_tabs_in_titlebar(TabsInTitlebar::create(platform.top, strip.left.max(0.0), strip.right.max(platform.right)))
-        // a phone's tabs are icon squares where every tab names an icon, the desktop's are text
-        .with_labels(TabLabels::Auto)
-        // a button shows its words OR its icon, never both (the words are its name and its tooltip):
-        // words on a desktop, icons on a phone
-        .with_button_face(if strip.phone { RibbonButtonFace::Icon } else { RibbonButtonFace::Text })
-        // the phone's 18 px rail stands beside the band, under the tab row: the band keeps clear
-        .with_content_inset(strip.content_inset)
-        // the window's ONE chevron at the left end of the tab row folds the band away
-        .with_content_toggle(true)
-        .with_available_width(strip.width);
-    if let Some(band) = strip.band.clone() {
-        ribbon = ribbon.with_status_bar(band);
-    }
+    let ribbon = shell::dress_ribbon(
+        Ribbon::create(tabs)
+            .with_active_tab(active)
+            .with_on_tab_click(app.clone(), on_tab_click as RibbonOnTabClickCallbackType),
+        strip,
+    );
     ribbon.dom_desktop().with_id(ids::RIBBON)
-}
-
-/// Whether the window draws under the system bars: on a phone (an Android or iOS build). Elsewhere the engine keeps
-/// the root clear of the insets itself, and the app must not do it twice.
-#[must_use]
-pub const fn draws_under_the_bars() -> bool {
-    cfg!(any(target_os = "android", target_os = "ios"))
-}
-
-/// The window of a phone draws under the system bars and into the cutout area, and hides the status bar (a swipe
-/// from the top edge shows it for a moment): the tab strip takes the place of the clock and the battery
-/// icons, a word processor needs neither while a person writes. Everything below the strip keeps clear of the insets
-/// itself (`ui_frame`). Any other window is returned as it is.
-#[must_use]
-pub fn for_the_phone(mut window: WindowCreateOptions) -> WindowCreateOptions {
-    if draws_under_the_bars() {
-        let flags = &mut window.window_state.flags;
-        flags.extend_into_safe_area = true;
-        flags.system_bars.status = SystemBarMode::HiddenTransient;
-        flags.system_bars.draw_into_cutout = true;
-    }
-    window
-}
-
-/// The status bar's band of the window now (its height and the lanes beside the camera), for a strip that takes the
-/// band's place - or `None` while the system still shows its status bar: a shell that does not hide the bar (the
-/// window asked for it in [`for_the_phone`]) must not have a strip drawn over the clock. `None` on a desktop too (a
-/// window made narrow): the strip is an ordinary row at its top.
-#[must_use]
-pub fn status_band(info: &LayoutCallbackInfo) -> Option<StatusBarBand> {
-    if !draws_under_the_bars() {
-        return None;
-    }
-    let features = info.get_display_features();
-    if features.bars.status.into_option().is_some_and(|bar| bar.visible) {
-        return None;
-    }
-    Some(StatusBarBand::from_display(
-        &features,
-        &info.get_safe_area_insets(),
-        LogicalSize { width: info.get_window_width(), height: info.get_window_height() },
-    ))
 }
 
 #[cfg(test)]

@@ -69,6 +69,8 @@
 //!   "New or open" row) and the decoding of what the sidebar reports about them.
 //! - `flow` (feature `azul`): the FLOW editor the writing apps share (AzWriter, AzNotes): the page the
 //!   text flows on, the formatting quick access of the sidebar's rail and what a tap on it runs.
+//! - `shell` (feature `azul`): the window the document apps stand in, written once: the phone rule, the pads that keep the frame
+//!   clear of the cutout, the gesture bar and the keyboard, the tab strip's room and the family's `AppFrame` around what the app built.
 //! - `share` (feature `azul`): what happens to a file that goes out (an export: the sentence that says where it is, the share sheet
 //!   when the platform has one) and the refusal of a file that comes in above a cap.
 //! - `ribbon` (feature `azul`): the office apps' ribbon buttons, columns,
@@ -139,6 +141,8 @@ pub mod pieces;
 pub mod ribbon;
 #[cfg(feature = "azul")]
 pub mod share;
+#[cfg(feature = "azul")]
+pub mod shell;
 #[cfg(feature = "look")]
 pub mod secret_clipboard;
 #[cfg(feature = "azul")]

@@ -1,5 +1,5 @@
-//! The frame's rules that need no window: where the sidebar starts, what the frame keeps clear
-//! of, and where the status band's lanes stand once the frame is padded.
+//! The shell's rules that need no window: where the sidebar starts, what the frame keeps clear of, where the status band's lanes stand
+//! once the frame is padded, and that a desktop build leaves the system's bars to the engine.
 
 use azul::widgets::SidebarState;
 
@@ -8,7 +8,7 @@ use super::*;
 fn lane(x: f32, width: f32) -> LogicalRect {
     LogicalRect {
         origin: LogicalPosition { x, y: 0.0 },
-        size: azul::css::LogicalSize { width, height: 48.0 },
+        size: LogicalSize { width, height: 48.0 },
     }
 }
 
@@ -24,6 +24,11 @@ fn band() -> StatusBarBand {
 fn a_phone_starts_with_the_drawer_shut_and_a_desktop_with_the_sidebar_open() {
     assert_eq!(initial_sidebar(true), SidebarState::Rail);
     assert_eq!(initial_sidebar(false), SidebarState::Expanded);
+}
+
+#[test]
+fn a_build_for_a_desktop_leaves_the_bars_to_the_engine() {
+    assert_eq!(draws_under_the_bars(), cfg!(any(target_os = "android", target_os = "ios")));
 }
 
 #[test]
@@ -71,4 +76,12 @@ fn a_band_moves_its_lanes_by_the_padding_so_the_strip_is_not_moved_twice() {
 fn a_band_wider_than_a_box_never_has_a_negative_width() {
     let tiny = StatusBarBand { lanes: vec![lane(0.0, 5.0)].into(), height: 48.0, width: 20.0 };
     assert_eq!(band_in_box(tiny, 30.0, 30.0).width, 0.0);
+}
+
+#[test]
+fn a_strip_is_what_it_was_built_from() {
+    let strip = Strip { left: 12.0, right: 0.0, width: 600.0, phone: false, content_inset: 0.0, band: None };
+    assert_eq!(strip.clone(), strip);
+    let phone = Strip { phone: true, band: Some(band()), ..strip.clone() };
+    assert_ne!(phone, strip);
 }
