@@ -115,11 +115,13 @@ doc_check() {
 }
 run doc_check doc_check
 
-# the CI's workspace line (what master's gate runs), with the zero-test guard
+# the CI's workspace line EXACTLY (rust.yml, "Run workspace lib + integration tests"): layout/tests reads the source of some example apps, so a
+# change to an app is tested here too, and the zero-test guard as the CI runs it
 workspace() {
-  cargo test -p azul-css -p azul-core -p azul-layout -p webrender --lib --tests --features "$features" --no-fail-fast 2>&1 | tee workspace.txt
+  AZ_REQUIRE_TEST_FONTS=1 cargo test -p azul-css -p azul-core -p azul-layout -p webrender -p webrender_build --lib --tests \
+    --features "$features" --no-fail-fast 2>&1 | tee workspace.txt
   local code="${PIPESTATUS[0]}"
-  ./scripts/zero_test_guard.sh --strict workspace.txt || code=1
+  ./scripts/zero_test_guard.sh workspace.txt || code=1
   return "$code"
 }
 run workspace workspace
