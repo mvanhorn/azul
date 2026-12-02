@@ -2335,7 +2335,11 @@ use azul_css::{
     system::SystemFontType,
 };
 
-use crate::widgets::{cell_grid::cursor_in, data_table::ScrollBar, themes::decl};
+use crate::widgets::{
+    cell_grid::{cursor_in, PinTextScale},
+    data_table::ScrollBar,
+    themes::decl,
+};
 
 /// The view's class (the outer node also carries the app's id).
 pub(crate) const TERMINAL_CLASS_NAME: &str = "__azul-terminal-view";
@@ -2546,7 +2550,7 @@ fn boxed_text(props: Vec<CssPropertyWithConditions>, text: AzString) -> Dom {
 fn measured_advance(info: &VirtualViewCallbackInfo, m: &Metrics) -> Option<f32> {
     // measured under the same cap as the rows it stands for: a cell is as wide as the text that is drawn in it
     let probe = boxed_text(text_props(m), AzString::from_const_str(PROBE_TEXT))
-        .with_css(crate::widgets::cell_grid::GRID_TEXT_SCALE_CAP_CSS);
+        .pin_text_scale();
     let size = info.measure_dom_shrink_to_fit(probe, LogicalSize::new(100_000.0, 1_000.0));
     #[allow(clippy::cast_precision_loss)] // 40
     let advance = size.width / PROBE_TEXT.len() as f32;
@@ -2801,7 +2805,7 @@ pub(crate) fn build_screen(
         )]))
         .with_css_props(CssPropertyWithConditionsVec::from_vec(root))
         // the screen is a DOM of its own (the `VirtualView`'s): the cap is declared where it is built
-        .with_css(crate::widgets::cell_grid::GRID_TEXT_SCALE_CAP_CSS)
+        .pin_text_scale()
         .with_children(kids.into())
 }
 
@@ -2997,7 +3001,7 @@ impl TerminalView {
         Dom::create_div()
             .with_ids_and_classes(IdOrClassVec::from_vec(classes))
             .with_css("position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden;")
-            .with_css(crate::widgets::cell_grid::GRID_TEXT_SCALE_CAP_CSS)
+            .pin_text_scale()
             .with_css_props(CssPropertyWithConditionsVec::from_vec(ground))
             .with_tab_index(TabIndex::Auto)
             .with_accessibility_info(AccessibilityInfo::named(name, AccessibilityRole::Document))

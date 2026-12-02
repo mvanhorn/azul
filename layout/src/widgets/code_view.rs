@@ -90,6 +90,7 @@
 use alloc::{string::String, vec::Vec};
 use core::fmt::Write as _;
 
+use crate::widgets::cell_grid::PinTextScale;
 use azul_core::{
     callbacks::{CoreCallbackData, Update, VirtualViewCallback, VirtualViewCallbackInfo, VirtualViewReturn},
     dom::{Dom, DomVec, EventFilter, HoverEventFilter, IdOrClass, IdOrClass::Class, IdOrClassVec},
@@ -3063,7 +3064,7 @@ pub(crate) fn build(resolved: CodeViewResolved, look: &CodeViewLook) -> Dom {
         .with_ids_and_classes(IdOrClassVec::from_vec(classes))
         .with_id(id)
         .with_css_props(CssPropertyWithConditionsVec::from_vec(props))
-        .with_css(crate::widgets::cell_grid::GRID_TEXT_SCALE_CAP_CSS)
+        .pin_text_scale()
         .with_tab_index(azul_core::dom::TabIndex::Auto)
         .with_accessibility_info(a11y)
         .with_callbacks(code_view_callbacks(&shared).into())
@@ -3219,7 +3220,7 @@ pub(crate) fn build_lines(resolved: CodeViewResolved, look: &CodeViewLook) -> Do
         .with_ids_and_classes(IdOrClassVec::from_const_slice(LINES_CLASS))
         .with_css_props(CssPropertyWithConditionsVec::from_vec(root))
         // the lines are a DOM of their own (the `VirtualView`'s): the cap is declared where they are built as well
-        .with_css(crate::widgets::cell_grid::GRID_TEXT_SCALE_CAP_CSS)
+        .pin_text_scale()
         .with_children(DomVec::from_vec(children))
 }
 
@@ -3500,7 +3501,7 @@ fn measured_char_width(cv: &CodeView, info: &CallbackInfo) -> Option<f32> {
             simple(CssProperty::const_font_size(StyleFontSize::px(cv.font_size))),
             simple(CssProperty::WhiteSpace(CssPropertyValue::Exact(StyleWhiteSpace::Pre))),
         ]))
-        .with_css(crate::widgets::cell_grid::GRID_TEXT_SCALE_CAP_CSS);
+        .pin_text_scale();
     let size = info.measure_dom_shrink_to_fit(probe, azul_core::geom::LogicalSize::new(8192.0, 1024.0));
     (size.width > 0.0).then(|| size.width / 64.0)
 }
