@@ -101,7 +101,7 @@ extern "C" fn on_sheet(mut data: RefAny, mut info: CallbackInfo, event: ActionSh
         match row {
             Row::Show => crate::switch_book(info, app, s, &id),
             Row::Collab => {
-                let on = s.row_of(&id).map_or(true, |(_, _, collab)| !collab);
+                let on = !matches!(s.row_of(&id), Some((_, _, true)));
                 s.set_collab(&id, on);
             }
             Row::Close => crate::close_book(info, app, s, &id),

@@ -78,10 +78,11 @@ fn a_tag_names_an_open_document_only_inside_its_range() {
     assert_eq!(doc_of_tag(APP_TAG_BASE), None, "an app's own rows are no document");
     assert_eq!(doc_of_tag(0), None);
     assert_eq!(doc_of_tag(usize::MAX), None);
-    // the ranges do not meet
-    assert!(NEW_TAG < DOC_TAG_BASE);
-    assert!(DOC_TAG_BASE + MAX_OPEN_DOCS <= APP_TAG_BASE);
 }
+
+// the ranges do not meet (checked when the crate compiles: no test can fail it)
+const _: () = assert!(NEW_TAG < DOC_TAG_BASE);
+const _: () = assert!(DOC_TAG_BASE + MAX_OPEN_DOCS <= APP_TAG_BASE);
 
 #[test]
 fn closing_the_shown_document_shows_the_one_that_slid_into_its_place_or_the_last() {
