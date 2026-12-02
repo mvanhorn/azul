@@ -64,6 +64,12 @@
         "timeout_ms": 5000
       },
       {
+        "op": "get_accessibility_tree"
+      },
+      {
+        "op": "print_response"
+      },
+      {
         "op": "take_screenshot"
       }
     ]
