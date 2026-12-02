@@ -261,19 +261,22 @@ def phone_files():
             "only_on": ["linux", "macos", "windows"],
             "steps": window(w, h, preset) + phone_steps(False, w, h, bars, terminal=True),
         }]
-    # The system's insets arrive after the first frame (a display preset stands for them): the top bar moves under the status bar.
+    # The system's insets arrive after the first frame (a display preset stands for them): the window's root moves under the status bar
+    # and over the navigation bar, and what moved is repainted where it was and where it is. The two layout assertions are what keep
+    # this test from passing for nothing: a preset that asks for no layout pass (the engine's flag-only change once did not) leaves the
+    # root where it was, and the pixels then have nothing to disagree about.
     out["code_phone_insets.json"] = [{
         "name": "azul_code_phone_insets_arriving_leave_no_stale_pixels_host",
-        "description": "The system's insets arrive after the first frame (a display preset stands for them): everything that moved is "
-                       "repainted where it was and where it is, and nothing is left of the first layout (no pictures).",
+        "description": "The system's insets arrive after the first frame (a display preset stands for them): the root of the window moves under "
+                       "the status bar and over the navigation bar (asserted), everything that moved is repainted where it was and where it "
+                       "is, and nothing is left of the first layout (no pictures).",
         "only_on": ["linux", "macos", "windows"],
         "steps": [op("resize", width=411.0, height=914.0), op("set_display_preset", preset="off")] + settle()
+                 + layout_is("#__azcode_phone-root", y=0.0, height=914.0)
                  + [op("snapshot_frame", **{"as": "first_layout"}), op("set_display_preset", preset="pixel8")] + settle()
+                 + layout_is("#__azcode_phone-root", y=48.0, height=914.0 - 48.0 - 24.0)
                  + [op("assert_damage_covers_changes", vs="first_layout")],
     }]
-    # The terminal of the panel on a phone that can start a process (Android: a shell on a PTY; an iPhone has none, and the panel has no
-    # Terminal tab there, so this one is Android's only): the status bar's Terminal opens the sheet on it, a command is typed, the
-    # shell answers.
     out["code_phone_terminal.json"] = [{
         "name": "azul_code_phone_terminal_shell_answers_device",
         "description": "The panel's Terminal on an Android phone: the first start has opened the sample workspace; the status bar's Terminal "

@@ -575,7 +575,7 @@ impl AppState {
             close_after_save: false,
             saving: Vec::new(),
             writing_sample: false,
-            window: (1280.0, 800.0),
+            window: (crate::phone::DESKTOP_WIDTH, crate::phone::DESKTOP_HEIGHT),
             compact: false,
             side_visible: true,
             side_ratio: 0.22,

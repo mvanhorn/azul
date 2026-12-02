@@ -218,7 +218,7 @@ pub fn start() {
         kit::open_settings(&kit_ref, None);
     }
     // A desktop window never gets short enough to flip to the phone's composition (a window under COMPACT_HEIGHT px tall).
-    let window = kit::window_options(&kit_ref, layout, (1280.0, 800.0), (720.0, phone::COMPACT_HEIGHT), on_window_created);
+    let window = kit::window_options(&kit_ref, layout, (phone::DESKTOP_WIDTH, phone::DESKTOP_HEIGHT), (720.0, phone::COMPACT_HEIGHT), on_window_created);
     App::create(RefAny::new(st), config).run(window);
 }
 
@@ -272,15 +272,18 @@ extern "C" fn layout(mut data: RefAny, info: LayoutCallbackInfo) -> Dom {
     let _mode = info.get_mode();
     let _theme = info.get_theme();
     azul_appkit::l10n::begin_layout(&info);
-    // Whether this window is a phone's (narrow or short), decided on the WINDOW's size through the engine's recorded
-    // queries: a resize that flips none of their answers (and crosses no breakpoint of the DOM) only re-flows the DOM this layout
-    // built, and a size read with `get_window_width` is a dependency the engine cannot see - a desktop window dragged from
-    // 1280 x 800 to 900 x 450 (the same orientation) stayed the desktop's composition squeezed under the phone's height. A size
-    // that is no number is a phone's (the composition that fits every screen), as `phone::is_compact` has it.
-    let window = (info.get_window_width(), info.get_window_height());
-    let compact = !(window.0.is_finite() && window.1.is_finite())
-        || info.window_width_less_than(phone::COMPACT_WIDTH)
-        || info.window_height_less_than(phone::COMPACT_HEIGHT);
+    // Whether this window is a phone's (narrow or short, `phone::is_compact`): the engine's recorded queries, so the layout is built
+    // again when a resize flips an answer - a desktop window dragged from 1280 x 800 to 900 x 450 stays in one orientation and
+    // crosses no breakpoint of the DOM, and a size READ with `get_window_width` is not a question the engine can replay cheaply.
+    let compact = info.window_width_less_than(phone::COMPACT_WIDTH) || info.window_height_less_than(phone::COMPACT_HEIGHT);
+    // The exact size is read by the phone's window only (the sheet's container, the drawer, the editor's viewport): the engine takes
+    // an exact read as a dependency on every size, a rebuild for each step of a resize drag, and the desktop's workbench is boxes
+    // that follow the window by themselves.
+    let window = if compact {
+        (info.get_window_width(), info.get_window_height())
+    } else {
+        (phone::DESKTOP_WIDTH, phone::DESKTOP_HEIGHT)
+    };
     // The room the system keeps (status bar, cutout, home indicator, keyboard): read here, so a change
     // of it rebuilds the window. The engine insets the ROOT of this window by the bars and the cutout (it does not
     // draw under them): the root is what this layout lays out in (its size is the window less the bars, and every

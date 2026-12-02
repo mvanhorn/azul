@@ -13,6 +13,11 @@
 pub const COMPACT_WIDTH: f32 = 600.0;
 /// A window shorter than this many px is a phone turned on its side.
 pub const COMPACT_HEIGHT: f32 = 500.0;
+/// The size the desktop's window opens at, px: what the layout takes for the window's size while it does not read the real one
+/// (only the phone's window computes with the exact size, and the engine builds the layout again for each size that was read).
+pub const DESKTOP_WIDTH: f32 = 1280.0;
+/// See [`DESKTOP_WIDTH`].
+pub const DESKTOP_HEIGHT: f32 = 800.0;
 /// The smallest touch target, px: Android's 48 dp (iOS asks for 44 pt, which this covers).
 pub const TOUCH: f32 = 48.0;
 /// The top bar's height, px: a finger's 48 under the hairline that ends it (the device audit measured 47 in a bar of 48).
