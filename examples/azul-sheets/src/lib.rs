@@ -2059,9 +2059,9 @@ fn sheet_tabs(s: &AppState, app: &RefAny) -> Dom {
             "display: flex; flex-direction: row; align-items: stretch; flex-grow: 0; padding: 0px 8px 2px 8px; \
              border-top: 1px solid rgba(128, 128, 128, 0.35); @theme(flora) { border-top: 1px solid \
              system:separator; }",
-        )
-        .with_accessibility_info(AccessibilityInfo::named(label("azsheets-sheets"), AccessibilityRole::PageTabList));
-    // An icon-only button, named for assistive technology ("New sheet").
+        );
+    // An icon-only button, named for assistive technology ("New sheet"): not a tab, so it stands outside the tab list (a list that holds
+    // a button besides its active tab is two Tab stops).
     row.add_child(
         Button::create(AzString::from(""))
             .with_icon(AzString::from("add"))
@@ -2070,6 +2070,9 @@ fn sheet_tabs(s: &AppState, app: &RefAny) -> Dom {
             .with_accessibility_name(label("azsheets-new-sheet"))
             .with_css("flex-grow: 0; margin: 2px 6px 0px 0px;"),
     );
+    let mut tabs = Dom::create_div()
+        .with_css("display: flex; flex-direction: row; align-items: stretch; flex-grow: 0;")
+        .with_accessibility_info(AccessibilityInfo::named(label("azsheets-sheets"), AccessibilityRole::PageTabList));
     for (i, info) in s.cache.snapshot.sheets.iter().enumerate() {
         let sheet = u32::try_from(i).unwrap_or(0);
         if info.hidden {
@@ -2077,7 +2080,7 @@ fn sheet_tabs(s: &AppState, app: &RefAny) -> Dom {
         }
         if let Some((renaming, text)) = &s.renaming {
             if *renaming == sheet {
-                row.add_child(
+                tabs.add_child(
                     field(app, Field::Rename, text, "azsheets-sheet-name")
                         .with_accessibility_name(label("azsheets-sheet-name"))
                         .dom()
@@ -2121,7 +2124,7 @@ fn sheet_tabs(s: &AppState, app: &RefAny) -> Dom {
         } else {
             AccessibilityStateVec::from_vec(Vec::new())
         };
-        row.add_child(
+        tabs.add_child(
             Dom::create_div()
                 .with_id(ids::sheet_tab(sheet))
                 .with_css(format!(
@@ -2139,6 +2142,7 @@ fn sheet_tabs(s: &AppState, app: &RefAny) -> Dom {
                 .with_callback(EventFilter::Focus(FocusEventFilter::VirtualKeyDown), data, on_tab_key),
         );
     }
+    row.add_child(tabs);
     row
 }
 
