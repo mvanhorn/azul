@@ -646,7 +646,7 @@ extern "C" fn on_place_share(mut data: RefAny, mut info: CallbackInfo) -> Update
     };
     println!("AZMAPS_SHARE {link}");
     if info.can_share() {
-        let status = info.share(ShareRequest::url(link.as_str().into()).with_title(title.as_str().into()));
+        let status = info.share(ShareRequest::url(link.as_str()).with_title(title.as_str().into()));
         let Some(why) = crate::share_refusal(&status) else {
             return Update::DoNothing;
         };

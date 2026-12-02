@@ -1072,7 +1072,7 @@ fn export(app: &RefAny, info: &mut CallbackInfo, name: &str, mime: &str, bytes: 
 /// The export is written: the system's share sheet takes the file (under its own name and type); a sheet that could not come up says why in the
 /// export's note, the file stays where it was written.
 fn share_export(app: &RefAny, info: &mut CallbackInfo, path: &Path, name: &str, mime: &str) {
-    let item = ShareItem::file(path.to_string_lossy().as_ref().into()).with_name(name.into()).with_mime(mime.into());
+    let item = ShareItem::file(path.to_string_lossy().as_ref()).with_name(name.into()).with_mime(mime.into());
     let status = info.share(ShareRequest::create().with_item(item).with_title(name.into()));
     let Some(why) = crate::share_refusal(&status) else {
         println!("AZMAPS_EXPORT_SHARED {name}");
