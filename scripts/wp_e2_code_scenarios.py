@@ -67,11 +67,11 @@ def rest(ms):
 
 
 def window(width, height, preset):
-    """The window at a size of the brief and the device's bars. The size first, the preset after it: the preset's insets are what the
-    window then rebuilds for (the layout of a window that is wide before the size and short after it changes with the size, and a real
-    wait lets the first layout of a new process finish before the first step asks for its nodes)."""
-    return ([op("resize", width=float(width), height=float(height))] + frames(3) + [op("set_display_preset", preset=preset)] + frames(3)
-            + [op("wait_settled")] + rest(300))
+    """The window at a size of the brief and the bars of a device. The preset comes FIRST and the size after it: a preset alone (a window
+    flag) asks for no layout pass, so the bars it stands for reach the root with the pass the resize asks for (the shells of a phone ask
+    for one themselves when the system's insets arrive); the pass is a full one because AzCode's composition (the phone's window or the
+    desktop's) flips with a size answer the engine records (`window_width_less_than` and `window_height_less_than` in `layout`)."""
+    return [op("set_display_preset", preset=preset), op("resize", width=float(width), height=float(height))] + frames(3) + [op("wait_settled")]
 
 
 def chord(key, primary, shift=False):

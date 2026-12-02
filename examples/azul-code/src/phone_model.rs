@@ -34,6 +34,10 @@ pub const SHEET_COLLAPSED: f32 = 76.0;
 
 /// Whether a window `width` x `height` px is a phone's: narrow, or short. A size that is no number
 /// is a phone's too (the layout that fits every screen).
+///
+/// The window's layout asks the same two questions of the engine (`window_width_less_than` and
+/// `window_height_less_than`, which the engine RECORDS: a resize that flips none of the answers does not
+/// rebuild the window) and keeps the answer in `AppState::compact`; this is the rule as a plain function.
 #[must_use]
 pub fn is_compact(width: f32, height: f32) -> bool {
     !(width.is_finite() && height.is_finite()) || width < COMPACT_WIDTH || height < COMPACT_HEIGHT

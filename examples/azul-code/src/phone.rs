@@ -128,7 +128,7 @@ fn top_bar(app: &RefAny, st: &AppState) -> Dom {
 }
 
 extern "C" fn on_save(mut data: RefAny, mut info: CallbackInfo) -> Update {
-    with_state(&mut data, &mut info, |st, info, app| commands::save(st, info, app))
+    with_state(&mut data, &mut info, commands::save)
 }
 
 /// Tab `index`: the file's name (a tap brings it to front) and a close button, each a finger wide, the

@@ -30,7 +30,7 @@ use crate::{
     app::{AppState, Doc, FolderSearch, GitState, IndexState, Palette, PaletteKind, PendingSave, Side, TaskState},
     git,
     highlight::HighlightJob,
-    ids, phone, sample,
+    ids, sample,
     search::Found,
     storage::{self, DriveJob, DriveOutcome, SearchJob, INDEX_MAX_FILES},
     tasks,
@@ -442,7 +442,7 @@ pub fn show_search(st: &mut AppState, info: &mut CallbackInfo) {
 pub fn show_side(st: &mut AppState, side: Side) {
     st.side = side;
     st.side_visible = true;
-    if phone::is_compact(st.window.0, st.window.1) {
+    if st.compact {
         st.phone.drawer = true;
         st.phone.editing = false;
     }
@@ -706,7 +706,7 @@ extern "C" fn on_reveal_tick(mut data: RefAny, info: TimerCallbackInfo) -> Timer
 /// The tab in front scrolled into view in the tab strip (which scrolls sideways when the tabs do not fit): the
 /// phone's slot of the tab (its name and its close button), the desktop's name.
 pub fn reveal_active_tab(st: &AppState, info: &mut CallbackInfo) {
-    let id = if phone::is_compact(st.window.0, st.window.1) {
+    let id = if st.compact {
         ids::tab_slot(st.tabs.active)
     } else {
         ids::tab(st.tabs.active)

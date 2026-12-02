@@ -25,7 +25,7 @@ use crate::{
     app::{AppState, ResultRow},
     commands,
     explorer::{row_height, title_height, window_of_rows},
-    ids, phone,
+    ids,
     ui::{self, column, label, side_title_sized},
     workspace::{file_name, parent_folder},
 };
@@ -78,7 +78,7 @@ pub fn search_panel(app: &RefAny, st: &AppState) -> Dom {
         .with_css("flex-grow: 1; min-height: 0px; width: 100%;")
         .with_accessibility_info(AccessibilityInfo::named(l10n::label("azcode-search-results"), AccessibilityRole::List));
     column(vec![
-        side_title_sized(&l10n::t("azcode-category-search").to_uppercase(), Vec::new(), title_height(phone::is_compact(st.window.0, st.window.1))),
+        side_title_sized(&l10n::t("azcode-category-search").to_uppercase(), Vec::new(), title_height(st.compact)),
         Dom::create_div()
             .with_css("display: flex; flex-direction: column; flex-shrink: 0; padding: 0px 12px 6px 20px;")
             .with_child(field)
@@ -109,7 +109,7 @@ extern "C" fn render_results(mut data: RefAny, info: VirtualViewCallbackInfo) ->
     let size = info.bounds.get_logical_size();
     let width = size.width.max(1.0);
     let height = size.height.max(1.0);
-    let row_h = row_height(phone::is_compact(st.window.0, st.window.1));
+    let row_h = row_height(st.compact);
     #[allow(clippy::cast_precision_loss)]
     let total = (rows.len() as f32 * row_h).max(1.0);
     let (first, end) = window_of_rows(rows.len(), info.scroll_offset.y, height, row_h);

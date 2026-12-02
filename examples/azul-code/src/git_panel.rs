@@ -56,7 +56,7 @@ pub fn openable_key(change: &Change, prefix: &str) -> Option<String> {
 /// The source control view: its title row (with Refresh), then what git said.
 #[must_use]
 pub fn git_panel(app: &RefAny, st: &AppState) -> Dom {
-    let compact = phone::is_compact(st.window.0, st.window.1);
+    let compact = st.compact;
     let button = if compact { phone::TOUCH } else { 22.0 };
     let actions = vec![ui::icon_button_sized(
         ids::GIT_REFRESH,

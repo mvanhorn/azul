@@ -9,6 +9,10 @@
     ],
     "steps": [
       {
+        "op": "set_display_preset",
+        "preset": "off"
+      },
+      {
         "op": "resize",
         "width": 360.0,
         "height": 640.0
@@ -23,34 +27,7 @@
         "op": "wait_frame"
       },
       {
-        "op": "set_display_preset",
-        "preset": "off"
-      },
-      {
-        "op": "wait_frame"
-      },
-      {
-        "op": "wait_frame"
-      },
-      {
-        "op": "wait_frame"
-      },
-      {
         "op": "wait_settled"
-      },
-      {
-        "op": "wait",
-        "ms": 300,
-        "real": true
-      },
-      {
-        "op": "wait_frame"
-      },
-      {
-        "op": "wait_frame"
-      },
-      {
-        "op": "wait_frame"
       },
       {
         "op": "set_mode",

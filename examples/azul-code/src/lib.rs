@@ -272,15 +272,25 @@ extern "C" fn layout(mut data: RefAny, info: LayoutCallbackInfo) -> Dom {
     let _mode = info.get_mode();
     let _theme = info.get_theme();
     azul_appkit::l10n::begin_layout(&info);
+    // Whether this window is a phone's (narrow or short), decided on the WINDOW's size through the engine's recorded
+    // queries: a resize that flips none of their answers (and crosses no breakpoint of the DOM) only re-flows the DOM this layout
+    // built, and a size read with `get_window_width` is a dependency the engine cannot see - a desktop window dragged from
+    // 1280 x 800 to 900 x 450 (the same orientation) stayed the desktop's composition squeezed under the phone's height. A size
+    // that is no number is a phone's (the composition that fits every screen), as `phone::is_compact` has it.
+    let window = (info.get_window_width(), info.get_window_height());
+    let compact = !(window.0.is_finite() && window.1.is_finite())
+        || info.window_width_less_than(phone::COMPACT_WIDTH)
+        || info.window_height_less_than(phone::COMPACT_HEIGHT);
     // The room the system keeps (status bar, cutout, home indicator, keyboard): read here, so a change
     // of it rebuilds the window. The engine insets the ROOT of this window by the bars and the cutout (it does not
     // draw under them): the root is what this layout lays out in (its size is the window less the bars, and every
     // size below is that one), and what is left of the system's room is the keyboard, less the bar under the root.
     let raw = azul_appkit::insets::Insets::of(&info);
-    let size = raw.root_size((info.get_window_width(), info.get_window_height()));
+    let size = raw.root_size(window);
     let insets = raw.inside_root();
     if let Some(mut st) = data.downcast_mut::<AppState>() {
         st.window = size;
+        st.compact = compact;
         st.insets = insets;
         st.phone.observe(insets.keyboard);
     }
@@ -306,7 +316,7 @@ extern "C" fn layout(mut data: RefAny, info: LayoutCallbackInfo) -> Dom {
         .body();
     // A phone has no menu bar (its commands are the palette's, its views the drawer's): a window as small as one,
     // whatever shows it (a desktop window the size of a phone, as the host pictures have), does not draw one either.
-    let body = if phone::is_compact(st.window.0, st.window.1) {
+    let body = if st.compact {
         body
     } else {
         body.with_menu_bar(menu::menu_bar(&app, st))

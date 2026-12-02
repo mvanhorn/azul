@@ -139,7 +139,7 @@ pub fn clickable(
 /// The whole window's content (under the theme scope): the shell, and the
 /// palette over it while it is showing.
 pub fn window(app: &RefAny, st: &AppState) -> Dom {
-    if phone::is_compact(st.window.0, st.window.1) {
+    if st.compact {
         return phone::window(app, st);
     }
     let (side, side_label) = match st.side {
@@ -208,7 +208,7 @@ fn editor_area(app: &RefAny, st: &AppState) -> Dom {
 #[must_use]
 pub fn editor_size(st: &AppState) -> (f32, f32) {
     let (width, height) = st.window;
-    if phone::is_compact(width, height) {
+    if st.compact {
         // The top bar, the status bar (or the key row over the keyboard), the find and go-to bars; the
         // sheet lies over the editor and is not taken off. The root is the window less the bars: nothing
         // of them to take off here, the keyboard (`lift`) is what is left of the system's room.
@@ -579,7 +579,7 @@ static WELCOME_KEYS: [(&str, &str); 12] = [
 /// name, Start (Open Folder..., Open File..., the sample), Recent, the
 /// keyboard shortcuts.
 pub(crate) fn welcome(app: &RefAny, st: &AppState) -> Dom {
-    let compact = phone::is_compact(st.window.0, st.window.1);
+    let compact = st.compact;
     let mut page = Dom::create_div()
         .with_css(if compact {
             "display: flex; flex-direction: column; width: 560px; max-width: 100%; padding: 24px 20px; box-sizing: border-box;"
@@ -862,7 +862,7 @@ pub extern "C" fn on_code_event(mut data: RefAny, mut info: CallbackInfo, event:
         return Update::DoNothing;
     }
     with_state(&mut data, &mut info, |st, _info, _app| {
-        let compact = phone::is_compact(st.window.0, st.window.1);
+        let compact = st.compact;
         let Some(doc) = st.tabs.active_mut() else {
             return;
         };

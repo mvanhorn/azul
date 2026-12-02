@@ -30,7 +30,7 @@ struct RunRef {
 /// The run view: its title row, then the tasks grouped by where they come from.
 #[must_use]
 pub fn run_panel(app: &RefAny, st: &AppState) -> Dom {
-    let compact = phone::is_compact(st.window.0, st.window.1);
+    let compact = st.compact;
     column(vec![side_title(&t("azcode-action-run").to_uppercase(), Vec::new()), body(app, st, compact)]).with_id(ids::RUN_PANEL)
 }
 

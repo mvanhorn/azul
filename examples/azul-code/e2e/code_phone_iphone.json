@@ -9,6 +9,10 @@
     ],
     "steps": [
       {
+        "op": "set_display_preset",
+        "preset": "iphone_island"
+      },
+      {
         "op": "resize",
         "width": 402.0,
         "height": 874.0
@@ -23,34 +27,7 @@
         "op": "wait_frame"
       },
       {
-        "op": "set_display_preset",
-        "preset": "iphone_island"
-      },
-      {
-        "op": "wait_frame"
-      },
-      {
-        "op": "wait_frame"
-      },
-      {
-        "op": "wait_frame"
-      },
-      {
         "op": "wait_settled"
-      },
-      {
-        "op": "wait",
-        "ms": 300,
-        "real": true
-      },
-      {
-        "op": "wait_frame"
-      },
-      {
-        "op": "wait_frame"
-      },
-      {
-        "op": "wait_frame"
       },
       {
         "op": "set_mode",

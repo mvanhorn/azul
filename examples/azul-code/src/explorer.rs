@@ -77,7 +77,7 @@ fn explorer_title() -> String {
 }
 
 pub fn explorer(app: &RefAny, st: &AppState) -> Dom {
-    let compact = phone::is_compact(st.window.0, st.window.1);
+    let compact = st.compact;
     let button = if compact { phone::TOUCH } else { 22.0 };
     let title = title_height(compact);
     let Some(w) = st.workspace.as_ref() else {
@@ -165,7 +165,7 @@ extern "C" fn render_rows(mut data: RefAny, info: VirtualViewCallbackInfo) -> Vi
     let size = info.bounds.get_logical_size();
     let width = size.width.max(1.0);
     let height = size.height.max(1.0);
-    let row_h = row_height(phone::is_compact(guard.window.0, guard.window.1));
+    let row_h = row_height(guard.compact);
     #[allow(clippy::cast_precision_loss)]
     let total = (rows.len() as f32 * row_h).max(1.0);
     let (first, end) = window_of_rows(rows.len(), info.scroll_offset.y, height, row_h);
@@ -244,7 +244,7 @@ fn row_dom(app: &RefAny, row: &Row, selected: bool, height: f32) -> Dom {
 /// No folder yet: VSCode's empty explorer - what to do, Open Folder, the
 /// recent folders.
 fn no_folder(app: &RefAny, st: &AppState) -> Dom {
-    let compact = phone::is_compact(st.window.0, st.window.1);
+    let compact = st.compact;
     let mut out = Dom::create_div()
         .with_id(ids::NO_FOLDER)
         .with_css(
@@ -403,7 +403,7 @@ extern "C" fn on_tree_key(mut data: RefAny, mut info: CallbackInfo) -> Update {
     if let Some(w) = st.workspace.as_mut() {
         w.selected = Some(key_now);
     }
-    let row_h = row_height(phone::is_compact(st.window.0, st.window.1));
+    let row_h = row_height(st.compact);
     reveal_row(&mut info, i, row_h);
     Update::RefreshDom
 }

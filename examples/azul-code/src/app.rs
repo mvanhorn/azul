@@ -513,6 +513,9 @@ pub struct AppState {
     /// The size of the window's ROOT (the window less the bars and the cutout the engine keeps it out of): what every size
     /// of the layout is taken from, the CodeView's viewport hint among them.
     pub window: (f32, f32),
+    /// The window is a phone's (narrow or short: [`crate::phone::is_compact`]), as the layout decided it through the engine's
+    /// recorded size queries; the one answer every part of the window is built by.
+    pub compact: bool,
     /// The side bar shows (Mod+B; a click on the active activity icon hides
     /// it).
     pub side_visible: bool,
@@ -573,6 +576,7 @@ impl AppState {
             saving: Vec::new(),
             writing_sample: false,
             window: (1280.0, 800.0),
+            compact: false,
             side_visible: true,
             side_ratio: 0.22,
             recent: Vec::new(),
