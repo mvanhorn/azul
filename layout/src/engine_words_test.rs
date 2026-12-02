@@ -20,12 +20,22 @@ fn keys_said_by(source: &str) -> Vec<String> {
     keys
 }
 
+/// The keys whose word is the same in both languages (a name, a loan word): none yet.
+const SAME_IN_BOTH: [&str; 0] = [];
+
 #[test]
 fn every_word_is_said_in_english_and_in_german() {
     for (key, english, german) in ENGINE_WORDS {
         assert!(key.starts_with("azul-"), "{key}: the engine's keys carry the azul- prefix");
-        assert!(!english.is_empty() && !german.is_empty(), "{key}: a word in both languages");
-        assert_ne!(english, german, "{key}: the German is not the English left as it was");
+        assert!(
+            key.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'),
+            "{key}: lower case and hyphens"
+        );
+        assert!(!english.trim().is_empty(), "{key}: no English word");
+        assert!(!german.trim().is_empty(), "{key}: a key that exists in English has no German word");
+        if !SAME_IN_BOTH.contains(key) {
+            assert_ne!(english, german, "{key}: the German is the English left as it was (name it in SAME_IN_BOTH if it is one word)");
+        }
     }
     let mut keys: Vec<&str> = ENGINE_WORDS.iter().map(|(key, _, _)| *key).collect();
     keys.sort_unstable();
