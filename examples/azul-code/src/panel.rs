@@ -236,12 +236,13 @@ fn empty(key: &str, id: AzString) -> Dom {
         .with_child(Dom::create_span_with_text(l10n::label(key)))
 }
 
-/// The colour of a problem's icon.
+/// The ink of a problem's icon: the theme's (`system:danger`, `system:warning`; an info is the secondary ink, it is not a problem).
+/// A literal red keeps its colour in every theme and mode (the flat red read at 2.8:1 on flora's night leaf).
 const fn severity_colour(severity: Severity) -> &'static str {
     match severity {
-        Severity::Error => "#f14c4c",
-        Severity::Warning => "#cca700",
-        Severity::Info => "#3794ff",
+        Severity::Error => "system:danger",
+        Severity::Warning => "system:warning",
+        Severity::Info => "system:secondary-text",
     }
 }
 

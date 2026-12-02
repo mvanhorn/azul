@@ -32,13 +32,14 @@ struct ChangeRef {
     key: Option<String>,
 }
 
-/// The colour of a change's letter.
+/// The ink of a change's letter: the theme's (`system:warning` for a changed file, `system:success` for a new one, `system:danger`
+/// for a deleted or conflicted one - the letter itself tells those two apart). A literal red or green keeps its colour in every theme and
+/// mode; the tokens are mapped for flat, flora and the system palette by day and by night, and follow the contrast setting.
 const fn letter_colour(kind: ChangeKind) -> &'static str {
     match kind {
-        ChangeKind::Modified => "#e2c08d",
-        ChangeKind::Added | ChangeKind::Untracked | ChangeKind::Renamed | ChangeKind::Copied => "#73c991",
-        ChangeKind::Deleted => "#c74e39",
-        ChangeKind::Conflicted => "#e4676b",
+        ChangeKind::Modified => "system:warning",
+        ChangeKind::Added | ChangeKind::Untracked | ChangeKind::Renamed | ChangeKind::Copied => "system:success",
+        ChangeKind::Deleted | ChangeKind::Conflicted => "system:danger",
     }
 }
 

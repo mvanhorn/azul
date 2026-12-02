@@ -36,7 +36,7 @@ fn every_kind_of_change_has_a_colour_and_what_differs_in_meaning_differs_in_colo
         ChangeKind::Conflicted,
     ];
     for k in kinds {
-        assert!(letter_colour(k).starts_with('#'), "{k:?}");
+        assert!(letter_colour(k).starts_with("system:"), "{k:?}: the theme's ink, not a literal colour");
     }
     assert_ne!(letter_colour(ChangeKind::Modified), letter_colour(ChangeKind::Deleted));
     assert_ne!(letter_colour(ChangeKind::Added), letter_colour(ChangeKind::Deleted));
