@@ -1082,7 +1082,7 @@ fn share_export(app: &RefAny, info: &mut CallbackInfo, path: &Path, name: &str, 
     let mut state = app.clone();
     if let Some(mut s) = state.downcast_mut::<MapState>() {
         s.lists.export_note = t_args("azmaps-share-failed", &[("why", Arg::from(why))]);
-    }
+    };
 }
 
 extern "C" fn on_export_gpx(mut app: RefAny, mut info: CallbackInfo) -> Update {
