@@ -27,6 +27,8 @@ kit-doc-section = Open documents
 kit-doc-too-many = { $count } documents are open, which is the most. Close one first.
 kit-exported = Exported to { $path }
 kit-open-too-big = This file is { $size } MiB. The largest this app opens is { $cap } MiB.
+kit-share-failed = The file is in { $path }, but it could not be shared: { $why }
+kit-open-failed = { $name } could not be opened: { $why }
 
 ## The flow editor's quick access (the formatting buttons of the collapsed rail of a writing app)
 kit-flow-undo = Undo
