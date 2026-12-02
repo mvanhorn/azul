@@ -51,6 +51,27 @@
       },
       {
         "op": "key_down",
+        "key": "Home",
+        "modifiers": {
+          "ctrl": true
+        }
+      },
+      {
+        "op": "key_up",
+        "key": "Home"
+      },
+      {
+        "op": "wait_frame"
+      },
+      {
+        "op": "wait_frame"
+      },
+      {
+        "op": "wait_settled",
+        "timeout_ms": 3000
+      },
+      {
+        "op": "key_down",
         "key": "Down",
         "modifiers": {
           "shift": true
@@ -205,6 +226,27 @@
       {
         "op": "click",
         "selector": "#__azsheets_grid"
+      },
+      {
+        "op": "wait_frame"
+      },
+      {
+        "op": "wait_frame"
+      },
+      {
+        "op": "wait_settled",
+        "timeout_ms": 3000
+      },
+      {
+        "op": "key_down",
+        "key": "Home",
+        "modifiers": {
+          "ctrl": true
+        }
+      },
+      {
+        "op": "key_up",
+        "key": "Home"
       },
       {
         "op": "wait_frame"
