@@ -11,6 +11,8 @@ doc-valid-idents = [
     "..",
     # platforms and frameworks
     "AppKit",
+    "CoreLocation",
+    "LocationManager",
     "StatusNotifierItem",
     "UIKit",
     "WebRender",
