@@ -42,6 +42,7 @@ mod format_dialog;
 pub mod functions;
 pub mod ids;
 pub mod ironcalc_engine;
+pub mod limits;
 mod l10n;
 #[cfg(test)]
 mod l10n_tests;
@@ -821,6 +822,11 @@ fn send(
 
 /// `send` for a command with no extras and no post step.
 fn run(info: &mut CallbackInfo, app: &RefAny, s: &mut AppState, command: Command) {
+    // what is typed or pasted into a cell is held to the limits, and the status bar says so
+    let (command, cut) = limits::capped(command);
+    if let Some(cut) = cut {
+        s.message = t_args(cut.key(), &[("max", Arg::from(cut.max()))]);
+    }
     let changes = !matches!(command, Command::Fetch | Command::Save | Command::ExportCsv { .. });
     if changes {
         send_changing(info, app, s, command, Pending::Other, Post::None);
