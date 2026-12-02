@@ -280,14 +280,20 @@ fn kept(file: &serde_json::Value, deck: &serde_json::Value) -> Result<(), String
 }
 
 /// `e2e_files/open_me.show` is the deck the scenario `show_open_with` has the system hand to the app (CallbackInfo::get_open_request): a
-/// deck the app reads, every id of it its own, and nothing in the file that the model would drop on reading (a misspelt field is not an
-/// error of serde, it is a default). When the model changes, this is the test that says the sample needs the change too.
+/// deck the app reads with the picture that is inside it, every id of it its own, and nothing in the file that the model would drop on
+/// reading (a misspelt field is not an error of serde, it is a default). When the model changes, this is the test that says the sample
+/// needs the change too.
 #[test]
 fn the_deck_the_open_with_scenario_hands_over_is_a_deck_the_model_keeps_whole() {
     let root = temp_root("open-me");
     let drive = local_drive(root.clone());
     let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("e2e_files").join("open_me.show");
-    let deck = imported(&drive, &file, "a-fresh-id").expect("the sample is a deck");
+    let (deck, pictures) = imported_whole(&drive, &file, "a-fresh-id").expect("the sample is a deck");
+    assert_eq!(pictures.len(), 1, "the deck's one picture is inside the file");
+    assert_eq!(pictures[0].0, "media/handed-over.png");
+    assert!(pictures[0].1.starts_with(b"\x89PNG\r\n\x1a\n"), "a PNG");
+    assert_eq!(media_of(&deck), ["media/handed-over.png"]);
+    assert!(root.join("show/a-fresh-id/media/handed-over.png").is_file(), "written into the new deck's folder");
     assert_eq!(deck.id, "a-fresh-id", "the deck takes the id the app gives it, not the file's");
     assert_eq!(deck.title, "Handed over by the system");
     let titles: Vec<String> = deck.slides.iter().map(crate::model::Slide::title).collect();
@@ -301,8 +307,9 @@ fn the_deck_the_open_with_scenario_hands_over_is_a_deck_the_model_keeps_whole() 
 
     let text = std::fs::read_to_string(&file).expect("the sample");
     let mut file_json: serde_json::Value = serde_json::from_str(&text).expect("JSON");
-    // the deck's id is the one thing the app changes on purpose
+    // the deck's id is the one thing the app changes on purpose, and the pictures are not the deck's: they were read apart
     file_json["id"] = serde_json::Value::from("a-fresh-id");
+    file_json.as_object_mut().expect("an object").remove("media");
     let kept_json = serde_json::to_value(&*deck).expect("the model's JSON");
     assert_eq!(kept(&file_json, &kept_json), Ok(()));
     let _ = std::fs::remove_dir_all(root);

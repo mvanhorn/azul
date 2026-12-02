@@ -5,6 +5,11 @@
 //! blocking calls run on an azul `Thread` (see `lib.rs`), never in a
 //! callback: [`run_job`] is the whole thread body, and it is tested here on
 //! a `LocalDrive` in a temporary folder.
+//!
+//! A `.show` file (the export, what another device opens) is one JSON file: the deck's own JSON
+//! and, in a `media` object beside it, each picture the deck uses (its `media/<name>` key, the
+//! picture as base64), so that the file is the whole deck. The deck's reader does not know the
+//! field and an older file has none; the pictures are read apart, within the caps of `limits`.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
