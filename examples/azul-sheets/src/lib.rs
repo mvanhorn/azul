@@ -368,6 +368,9 @@ pub struct AppState {
     pub sidebar: SidebarState,
     /// The form (phone or not) the sidebar's state was last decided for (`shell::follow_form_factor`).
     pub form_seen: Option<bool>,
+    /// The system's text size as the last layout read it (1.0 is the normal size): the grid is a px grid and pins the system's size, so the
+    /// app gives it this as part of its zoom ([`AppState::grid_zoom`]).
+    pub text_scale: f32,
     /// The last layout was a phone's.
     pub phone: bool,
     /// The workbook whose quick-action sheet is open (a long press on its row, on a phone).
@@ -433,6 +436,7 @@ impl AppState {
             last_change: 0,
             sidebar: SidebarState::Rail,
             form_seen: None,
+            text_scale: 1.0,
             phone: false,
             sheet_book: None,
             renamed: Vec::new(),
@@ -464,12 +468,20 @@ impl AppState {
             .collect()
     }
 
+    /// The zoom the grid is laid out at: the person's own (the status bar's slider) times the system's text size, so that the rows, the
+    /// columns and the glyphs of a grid that pins the system's size grow together for a user with a large text size.
+    #[must_use]
+    #[allow(clippy::cast_precision_loss)]
+    pub fn grid_zoom(&self) -> f32 {
+        self.zoom.max(10) as f32 / 100.0 * self.text_scale.clamp(0.5, 3.0)
+    }
+
     /// Rows and columns the grid shows at once (an estimate from the
     /// window and the default sizes; the overscan covers the rest).
     #[must_use]
     #[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
     pub fn window_cells(&self) -> (i32, i32) {
-        let zoom = self.zoom.max(10) as f32 / 100.0;
+        let zoom = self.grid_zoom();
         let rows = ((self.window.1 - CHROME_HEIGHT).max(100.0) / (20.0 * zoom)).ceil();
         let columns = (self.window.0.max(200.0) / (64.0 * zoom)).ceil();
         (rows as i32, columns as i32)
@@ -1458,7 +1470,7 @@ fn grid(s: &AppState, app: &RefAny) -> Dom {
     .with_accessibility_name(AzString::from(name))
     .with_view(s.view.clone())
     .with_viewport(s.window.0, (s.window.1 - CHROME_HEIGHT).max(120.0))
-    .with_zoom(s.zoom as f32 / 100.0)
+    .with_zoom(s.grid_zoom())
     .with_default_sizes(column_default, row_default)
     .with_column_widths(size_overrides(&snap.column_widths, column_default))
     .with_row_heights(size_overrides(&snap.row_heights, row_default))
@@ -2454,6 +2466,8 @@ extern "C" fn layout(mut data: RefAny, info: LayoutCallbackInfo) -> Dom {
     let app = data.clone();
     // The engine's one rule for a phone's layout, asked while the DOM is built (a resize across 600 dp builds it again).
     let phone = shell::is_phone();
+    // The system's text size (asking declares that this layout depends on it: it runs again when the user changes it).
+    let text_scale = info.get_accessibility_preferences().text_scale.into_option().unwrap_or(1.0);
     // What the grid has room for is the window less the sidebar (the rail on a phone, the open sidebar on a desktop).
     let beside_sidebar = data.downcast_ref::<AppState>().map(|s| {
         let sidebar = ui_sidebar::sidebar(&s, &app, &info);
@@ -2464,6 +2478,7 @@ extern "C" fn layout(mut data: RefAny, info: LayoutCallbackInfo) -> Dom {
             s.window = (beside_sidebar.unwrap_or(window.0), window.1);
         }
         s.phone = phone;
+        s.text_scale = text_scale;
         // The sidebar is the rail on a phone and open on a desktop, from the first layout and whenever the window crosses between the two.
         let s = &mut *s;
         shell::follow_form_factor(&mut s.form_seen, &mut s.sidebar, phone);

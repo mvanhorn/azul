@@ -81,3 +81,24 @@ fn a_save_covers_the_changes_sent_before_it_and_not_the_ones_after_it() {
     assert!(!dirty_after_save(7, 7), "a save is not its own change");
     assert!(dirty_after_save(8, 7), "a change sent while the write was on its way is still to be written");
 }
+
+#[test]
+fn the_grid_is_laid_out_at_the_persons_zoom_times_the_systems_text_size() {
+    let mut s = AppState::new(PathBuf::from("/tmp/azsheets-test"));
+    assert!((s.grid_zoom() - 1.0).abs() < 1e-6, "100 % at the normal text size");
+    s.zoom = 150;
+    assert!((s.grid_zoom() - 1.5).abs() < 1e-6, "the person's zoom alone");
+    s.text_scale = 2.0;
+    assert!((s.grid_zoom() - 3.0).abs() < 1e-6, "twice the text size doubles it");
+    s.text_scale = 100.0;
+    assert!((s.grid_zoom() - 4.5).abs() < 1e-6, "a text size past 3.0 is held to 3.0");
+    s.text_scale = 0.0;
+    assert!((s.grid_zoom() - 0.75).abs() < 1e-6, "and one under 0.5 to 0.5");
+    // the rows the window shows follow the zoom: twice the zoom, half the rows
+    let mut a = AppState::new(PathBuf::from("/tmp/azsheets-test"));
+    a.window = (1280.0, 800.0);
+    let one = a.window_cells();
+    a.text_scale = 2.0;
+    let two = a.window_cells();
+    assert!(two.0 < one.0 && two.1 < one.1, "{one:?} then {two:?}");
+}
