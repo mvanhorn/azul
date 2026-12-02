@@ -139,7 +139,7 @@ fn a_hosted_view_of_a_pinned_host_keeps_the_size_its_host_was_given() {
         let hosted = StyledDom::create_from_dom_inheriting(
             Dom::create_p_with_text("hosted"),
             Some(context_with_text_scale(scale)),
-            &[pin.clone()],
+            std::slice::from_ref(&pin),
             inherited,
         );
         assert_eq!(font_size(&hosted, 0), 26.0, "the hosted root that pins the scale too, at a window scale of {scale}: the size its host was given");
