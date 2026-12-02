@@ -20,7 +20,7 @@
 #            audit: the phone-fit audit of QA-variant APKs (scripts/ci/mobile_e2e.py --audit-only) on the first mode only: the
 #                 APK, then every APK of AZ_QA_AUDIT_APKS (space separated), each in its own folder <out>/<mode>/audit/<apk name>/
 #                 (layout-audit.md and .json, the dumps, both pictures per orientation, the dark-mode verdict, and the app's own
-#                 script: AzPaint paint, AzWriter writer, AzMaps maps, AzMeet meet).
+#                 script: AzPaint paint, AzWriter writer, AzMaps maps, AzMeet meet, AzClock clock, AzCalculator calculator, AzReader reader).
 #
 # For an Ubuntu runner with KVM (without it the emulator is unusable) and the runner's Android SDK. Per GPU
 # mode <out-dir>/<mode>/ holds what scripts/ci/mobile_qa.py writes (qa.json, qa.md, shots/, logs/) and the
@@ -245,8 +245,8 @@ for mode in "${mode_list[@]}"; do
       n=$((n + 1)); adb exec-out screencap -p >"$d/a11y-live/$(printf '%02d' "$n")-$set.png" 2>/dev/null || true
     done
     a11y_reset
-    # THE LANGUAGE, flipped for real under the running app (E11): the scenario scripts/ci/a11y/language_live_system.json scrolls AzWidgets to the
-    # 'Words: the system's language' block, takes the engine's picture, says A11Y_LANG_READY in the log and waits; meanwhile this script takes the
+    # THE LANGUAGE, flipped for real under the running app (E11): the scenario scripts/ci/a11y/language_live_system.json takes the engine's pictures of
+    # AzWidgets (the top of the page, the 'Words: the system's language' block), goes back to the top, says A11Y_LANG_READY in the log and waits; meanwhile this script takes the
     # device's picture, changes the app's language with `cmd locale set-app-locales` (API 33+, the path of the person's per-app language) while the app
     # stays in front, takes the device's picture again and puts English back. The scenario then ASSERTS the German words are in the window (no restart)
     # and takes its second picture. The scenario is outside examples/*/e2e/ on purpose: the matrix runs of everybody would run it with nobody flipping.
@@ -381,6 +381,13 @@ for mode in "${mode_list[@]}"; do
         python3 "$here/android_azmail.py" --out "$td/azmail" --apk "$AZ_QA_AZMAIL_APK" --tag "$orient" \
           ${AZ_QA_AZMAIL_DATA:+--data "$AZ_QA_AZMAIL_DATA"} 2>&1 | tee "$td/azmail.log"
       fi
+      # AZ_QA_TAP_PROBE=1: the popups of the e2e APK opened by REAL taps (adb input tap) on this phone in this orientation (scripts/ci/android_tap_probe.py:
+      # the debug server's `click` op does not take the Android shell's touch path, a finger does): after each tap what the engine says is open
+      # (list_popups) and what the screen shows (the accessibility dump, the device's picture), the engine's log lines of the tap
+      if [ -n "${AZ_QA_TAP_PROBE:-}" ]; then
+        bring_settings
+        python3 "$here/android_tap_probe.py" --out "$td/tap-probe" --apk "$apk" --tag "$orient" 2>&1 | tee "$td/tap-probe.log"
+      fi
     done
     adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
     adb shell settings put system accelerometer_rotation 1
@@ -394,7 +401,7 @@ for mode in "${mode_list[@]}"; do
       an="$(basename "$aapk" .apk)"
       [ -n "$apkg" ] || { echo "no package in the badging of $aapk"; continue; }
       ascript=""
-      case "$an" in AzPaint-*) ascript=paint ;; AzWriter-*) ascript=writer ;; AzMaps-*) ascript=maps ;; AzMeet-*) ascript=meet ;; AzCode-*) ascript=code ;; esac
+      case "$an" in AzPaint-*) ascript=paint ;; AzWriter-*) ascript=writer ;; AzMaps-*) ascript=maps ;; AzMeet-*) ascript=meet ;; AzCode-*) ascript=code ;; AzClock-*) ascript=clock ;; AzCalculator-*) ascript=calculator ;; AzReader-*) ascript=reader ;; esac
       echo "---- phone-fit audit of $an ($apkg)${ascript:+, script $ascript}"
       mkdir -p "$d/audit"
       # one port per app, and the app of the session before is stopped: a debug server of the app before that still held the port
