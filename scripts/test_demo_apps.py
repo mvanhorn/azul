@@ -369,8 +369,7 @@ class E2eVariantTest(unittest.TestCase):
     def test_the_real_manifest_passes_its_own_check_with_the_variant_in_it(self):
         self.assertTrue(self.m["lib"]["mobile-e2e"]["artifact_only"])
         # the phone apps whose QA variant the layout audit and the scripted checks of the phone QA drive
-        # (sorted, one per line: an app that joins the audit is one line more, whoever adds it; AzSheets and AzShow: the desktop QA
-        # build first, their phone columns follow with the document apps' refactor)
+        # (sorted, one per line: an app that joins the audit is one line more, whoever adds it)
         self.assertEqual(sorted(a["package"] for a in self.m["app"] if a.get("e2e")),
                          ["AzCalendar",
                           "AzCode",
