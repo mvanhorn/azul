@@ -24,6 +24,8 @@ kit-doc-collab-note = Working on a document together needs the sync kit, which i
 kit-doc-new = New or open
 kit-doc-section = Open documents
 kit-doc-too-many = { $count } documents are open, which is the most. Close one first.
+kit-exported = Exported to { $path }
+kit-open-too-big = This file is { $size } MiB. The largest this app opens is { $cap } MiB.
 
 ## The flow editor's quick access (the formatting buttons of the collapsed rail of a writing app)
 kit-flow-undo = Undo

@@ -17,7 +17,7 @@ use azul::{
 use azul_appkit::{docs, flow, ui as kit, FileJob};
 
 use crate::{
-    app::{AppState, BackstagePage, Command, CommandRef, Screen, ZOOM_MAX, ZOOM_MIN},
+    app::{AppState, BackstagePage, Command, CommandRef, Export, Screen, ZOOM_MAX, ZOOM_MIN},
     model::{self, DocumentModel},
     paginate, storage,
 };
@@ -256,23 +256,35 @@ extern "C" fn on_import_picked(mut data: RefAny, mut info: CallbackInfo, result:
     let Some(mut guard) = data.downcast_mut::<AppState>() else {
         return Update::DoNothing;
     };
-    let st = &mut *guard;
-    // A file the user picked outside the data tree: read on a Thread
-    // through a drive at its folder (no manifest there); the answer comes
-    // to on_files_done as IMPORT, then the file lives in the tree like any
-    // document.
-    st.notice = if kit::spawn_outside_read(&mut info, &path, handle, storage::tag::IMPORT, crate::on_files_done) {
-        azul_appkit::l10n::t_args(
-            "azwriter-importing",
-            &[("path", azul_appkit::l10n::Arg::from(path.display().to_string()))],
-        )
-    } else {
-        azul_appkit::l10n::t_args(
-            "azwriter-not-importable",
-            &[("path", azul_appkit::l10n::Arg::from(path.display().to_string()))],
-        )
-    };
+    open_external(&mut guard, &mut info, &handle, &path);
     Update::RefreshDom
+}
+
+/// The biggest file AzWriter reads to open it: a Word file is a zip, which unpacks to several times its size.
+pub const OPEN_CAP_BYTES: u64 = 32 << 20;
+
+/// The ONE function of AzWriter for a file that comes in from outside the data tree (the import dialog's pick; the file the system hands
+/// to the app, when that API is on master): a file above the cap is refused with a sentence, else it is read on a Thread through a drive at
+/// its folder (no manifest there); the answer comes to `on_files_done` as IMPORT, then the file lives in the tree like any document.
+pub fn open_external(st: &mut AppState, info: &mut CallbackInfo, handle: &RefAny, path: &std::path::Path) {
+    if let Some(sentence) = azul_appkit::share::open_refusal_at(path, OPEN_CAP_BYTES) {
+        st.notice = sentence;
+        return;
+    }
+    let shown = azul_appkit::l10n::Arg::from(path.display().to_string());
+    st.notice = if kit::spawn_outside_read(info, path, handle.clone(), storage::tag::IMPORT, crate::on_files_done) {
+        azul_appkit::l10n::t_args("azwriter-importing", &[("path", shown)])
+    } else {
+        azul_appkit::l10n::t_args("azwriter-not-importable", &[("path", shown)])
+    };
+}
+
+/// The ONE function of AzWriter for a file that goes out: what the person is told once the export is written into the data tree's exports
+/// folder (`key`, `writer/exports/<title>.<ext>`); the platform's share sheet takes the place of the sentence in `azul_appkit::share::share_out`.
+#[must_use]
+pub fn share_out(st: &AppState, info: &mut CallbackInfo, key: &str) -> String {
+    let path = azul_appkit::data::local_path(&st.data_root, key).display().to_string();
+    azul_appkit::share::share_out(info, &path, key)
 }
 
 /// How many words, characters and pages the shown document has, as the sentence the user reads.
@@ -392,6 +404,12 @@ pub fn run(app: &mut RefAny, cmd: Command, info: &mut CallbackInfo) -> Update {
         }
         Command::ExportPdf => export(st, info, &handle, true),
         Command::ExportMarkdown => export(st, info, &handle, false),
+        Command::ExportOf(index, kind) => {
+            if matches!(switch_to(st, info, &handle, index), Update::DoNothing) {
+                return Update::DoNothing;
+            }
+            export(st, info, &handle, kind == Export::Pdf)
+        }
         Command::DeleteDocument => {
             if st.doc().is_none() {
                 return Update::DoNothing;

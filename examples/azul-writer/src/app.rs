@@ -299,6 +299,15 @@ impl AppState {
     }
 }
 
+/// What an export writes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Export {
+    /// The pages as a PDF.
+    Pdf,
+    /// The text as Markdown.
+    Markdown,
+}
+
 /// What a button, a key, a menu or the sidebar asks of the app.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Command {
@@ -324,6 +333,8 @@ pub enum Command {
     Save,
     ExportPdf,
     ExportMarkdown,
+    /// Exports open document `index` (the document's row of the sidebar: it is shown first, the pages are laid out for the shown one).
+    ExportOf(usize, Export),
     /// Deletes the shown document's file (the document closes).
     DeleteDocument,
     CloseDocument,

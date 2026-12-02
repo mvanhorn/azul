@@ -424,15 +424,7 @@ pub extern "C" fn on_files_done(mut app: RefAny, mut msg: RefAny, mut info: Call
                         );
                     }
                     (None, Ok(())) => {
-                        st.notice = azul_appkit::l10n::t_args(
-                            "azwriter-exported",
-                            &[(
-                                "path",
-                                azul_appkit::l10n::Arg::from(
-                                    azul_appkit::data::local_path(&st.data_root, &key).display().to_string(),
-                                ),
-                            )],
-                        );
+                        st.notice = commands::share_out(st, &mut info, &key);
                         println!("AZWRITER_EXPORTED {key}");
                     }
                     (None, Err(e)) => {

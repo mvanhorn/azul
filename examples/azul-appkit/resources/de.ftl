@@ -24,6 +24,8 @@ kit-doc-collab-note = Gemeinsam an einem Dokument zu arbeiten braucht das Sync-K
 kit-doc-new = Neu oder öffnen
 kit-doc-section = Offene Dokumente
 kit-doc-too-many = { $count } Dokumente sind geöffnet, mehr geht nicht. Schließe zuerst eines.
+kit-exported = Exportiert nach { $path }
+kit-open-too-big = Diese Datei ist { $size } MiB groß. Mehr als { $cap } MiB öffnet diese App nicht.
 
 ## Die Schnellzugriffe des Fließtext-Editors (die Formatierungs-Knöpfe der eingeklappten Leiste einer Schreib-App)
 kit-flow-undo = Rückgängig

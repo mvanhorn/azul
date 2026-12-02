@@ -14,6 +14,19 @@ fn the_rows_show_close_and_switch_collaboration_for_the_document_the_sheet_is_fo
 }
 
 #[test]
+fn the_export_rows_export_the_document_the_sheet_is_for_not_the_shown_one() {
+    assert_eq!(command_of(EXPORT_PDF, 3, false), Some(Command::ExportOf(3, Export::Pdf)));
+    assert_eq!(command_of(EXPORT_MD, 0, true), Some(Command::ExportOf(0, Export::Markdown)));
+    let tags = [SHOW, COLLAB, CLOSE, EXPORT_PDF, EXPORT_MD];
+    for (i, a) in tags.iter().enumerate() {
+        assert_ne!(*a, 0, "tag 0 is no row");
+        for b in &tags[i + 1..] {
+            assert_ne!(a, b, "two rows share a tag");
+        }
+    }
+}
+
+#[test]
 fn the_collaboration_row_asks_for_the_state_the_document_is_not_in() {
     assert_eq!(command_of(COLLAB, 1, false), Some(Command::Collab(1, true)));
     assert_eq!(command_of(COLLAB, 1, true), Some(Command::Collab(1, false)));

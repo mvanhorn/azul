@@ -27,7 +27,6 @@ azwriter-some-unread = Some documents could not be read: { $why }
 azwriter-doc-gone = That document is gone.
 azwriter-doc-unread = The document could not be read: { $why }
 azwriter-doc-unsaved = The document could not be saved: { $why }
-azwriter-exported = Exported to { $path }
 azwriter-export-failed = The export failed: { $why }
 azwriter-doc-undeleted = The document could not be deleted: { $why }
 azwriter-page-info = Info
@@ -153,5 +152,7 @@ azwriter-status-pages-detail = { $pages ->
  }
 azwriter-sheet-show = Show
 azwriter-sheet-close = Close
+azwriter-sheet-export-pdf = Export as PDF
+azwriter-sheet-export-md = Export as Markdown
 azwriter-sheet-collab-on = Switch collaboration on
 azwriter-sheet-collab-off = Switch collaboration off

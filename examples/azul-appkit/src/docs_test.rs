@@ -122,3 +122,39 @@ fn a_new_document_opens_right_after_the_shown_one() {
     assert_eq!(insert_at(3, 2), 3, "after the last: at the end");
     assert_eq!(insert_at(3, 9), 3, "a stale index opens at the end, never past it");
 }
+
+#[test]
+fn a_file_up_to_the_cap_opens_and_one_byte_more_is_refused_with_both_sizes() {
+    assert_eq!(too_big(0, MAX_OPEN_BYTES), None);
+    assert_eq!(too_big(3 << 20, MAX_OPEN_BYTES), None, "a 3 MiB file works");
+    assert_eq!(too_big(MAX_OPEN_BYTES, MAX_OPEN_BYTES), None, "the cap itself opens");
+    assert_eq!(too_big(MAX_OPEN_BYTES + 1, MAX_OPEN_BYTES), Some((65, 64)));
+    assert_eq!(too_big(u64::MAX, MAX_OPEN_BYTES), Some((u64::MAX.div_ceil(1 << 20), 64)), "no size overflows the check");
+}
+
+#[test]
+fn the_size_in_the_sentence_never_sounds_like_it_is_under_the_cap() {
+    assert_eq!(mib(0), 0);
+    assert_eq!(mib(1), 1);
+    assert_eq!(mib(1 << 20), 1);
+    assert_eq!(mib((1 << 20) + 1), 2);
+    // a refused file always names a size above the cap's own number
+    for extra in [1_u64, 1_000, (1 << 20) - 1, 1 << 20] {
+        let (size, cap) = too_big(MAX_OPEN_BYTES + extra, MAX_OPEN_BYTES).expect("refused");
+        assert!(size > cap, "{extra}: {size} MiB against {cap} MiB");
+    }
+}
+
+#[test]
+fn a_smaller_cap_of_an_app_is_its_own() {
+    let xlsx = 32 << 20;
+    assert_eq!(too_big(40 << 20, xlsx), Some((40, 32)));
+    assert_eq!(too_big(40 << 20, MAX_OPEN_BYTES), None);
+}
+
+#[test]
+fn the_sentences_of_an_export_and_of_a_refusal_are_the_kits() {
+    assert!(EXPORTED_KEY.starts_with("kit-"));
+    assert!(OPEN_TOO_BIG_KEY.starts_with("kit-"));
+    assert_ne!(EXPORTED_KEY, OPEN_TOO_BIG_KEY);
+}

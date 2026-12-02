@@ -234,6 +234,34 @@ pub const fn insert_at(len: usize, active: usize) -> usize {
     }
 }
 
+/// The words of the sentence that tells where an exported file is (`{ $path }`).
+pub const EXPORTED_KEY: &str = "kit-exported";
+
+/// The words of the sentence that refuses a file that is too big to open (`{ $size }`, `{ $cap }`, both in MiB).
+pub const OPEN_TOO_BIG_KEY: &str = "kit-open-too-big";
+
+/// The biggest file a document app reads whole into memory to open it, in bytes: 64 MiB. A file the system hands over (a share, "Open
+/// with") is copied into a working copy first, so one of this size is in memory twice for a while, beside the document, its layout and the
+/// rest of a phone's system. A bigger file is refused with a sentence that names both sizes ([`too_big`]); nothing of it is read. An app
+/// whose format unpacks to many times its size (a zip of XML) passes a smaller cap of its own.
+pub const MAX_OPEN_BYTES: u64 = 64 << 20;
+
+/// `bytes` as whole mebibytes, rounded UP: a file one byte over 64 MiB is "65 MiB", so the number never sounds like it is under the cap.
+#[must_use]
+pub const fn mib(bytes: u64) -> u64 {
+    bytes.div_ceil(1 << 20)
+}
+
+/// `Some((size, cap))` in mebibytes (what the sentence says) when a file of `len` bytes is more than `cap` bytes; `None` when it opens.
+#[must_use]
+pub const fn too_big(len: u64, cap: u64) -> Option<(u64, u64)> {
+    if len > cap {
+        Some((mib(len), mib(cap)))
+    } else {
+        None
+    }
+}
+
 #[cfg(test)]
 #[path = "docs_test.rs"]
 mod docs_test;
