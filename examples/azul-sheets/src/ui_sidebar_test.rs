@@ -68,8 +68,10 @@ fn the_sheets_of_the_shown_workbook_are_a_section_with_the_shown_sheet_selected_
     let mut s = state();
     let mut book = sheets(&["Budget", "Prices", "Archive"]);
     book[1].hidden = true;
-    let mut snapshot = crate::worker::Snapshot::default();
-    snapshot.sheets = book;
+    let snapshot = crate::worker::Snapshot {
+        sheets: book,
+        ..crate::worker::Snapshot::default()
+    };
     s.cache = std::sync::Arc::new(crate::ViewCache::of(snapshot));
     s.sheet = 2;
     let sidebar = build(&s, &RefAny::new(()));
@@ -85,13 +87,15 @@ fn the_sheets_of_the_shown_workbook_are_a_section_with_the_shown_sheet_selected_
 #[test]
 fn the_defined_names_are_a_section_of_their_own() {
     let mut s = state();
-    let mut snapshot = crate::worker::Snapshot::default();
-    snapshot.sheets = sheets(&["Budget"]);
-    snapshot.names = vec![crate::engine::DefinedName {
-        name: "total".to_string(),
-        scope: None,
-        formula: "='Budget'!$B$9".to_string(),
-    }];
+    let snapshot = crate::worker::Snapshot {
+        sheets: sheets(&["Budget"]),
+        names: vec![crate::engine::DefinedName {
+            name: "total".to_string(),
+            scope: None,
+            formula: "='Budget'!$B$9".to_string(),
+        }],
+        ..crate::worker::Snapshot::default()
+    };
     s.cache = std::sync::Arc::new(crate::ViewCache::of(snapshot));
     let sidebar = build(&s, &RefAny::new(()));
     assert_eq!(titles(&sidebar), vec!["Open documents", "Sheets", "Names"]);
