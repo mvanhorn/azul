@@ -128,6 +128,7 @@ mod structure {
 
     #[test]
     fn no_open_document_is_the_empty_state_with_its_action() {
+        crate::l10n::in_english();
         let st = AppState::new(RefAny::new(()), PathBuf::from("data"), false);
         let dom = document_area(&RefAny::new(()), &st, desktop());
         let mut all = Vec::new();

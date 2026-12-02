@@ -6,7 +6,7 @@
       "windows",
       "macos"
     ],
-    "description": "AzWriter, every tab of the ribbon in turn on a desktop (1280 x 800, flora light): the File band is the location of the document, Home / Insert / Layout / Review / View the bands.",
+    "description": "AzWriter, every tab of the ribbon in turn on a desktop (1280 x 800, flora light): the File band is the location of the document, Home / Insert / Layout / Review / View the bands. (The View tab is clicked by its place: the text VIEW is also in REVIEW, which comes first.)",
     "steps": [
       {
         "op": "set_display_preset",
@@ -122,7 +122,8 @@
       },
       {
         "op": "click",
-        "text": "VIEW"
+        "x": 680.0,
+        "y": 14.0
       },
       {
         "op": "wait_frame"

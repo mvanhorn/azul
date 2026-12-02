@@ -37,7 +37,7 @@
       },
       {
         "op": "click",
-        "selector": "#__azwriter_doc"
+        "selector": "#__azwriter_doc-page-0"
       },
       {
         "op": "wait_frame"
