@@ -160,11 +160,10 @@ extern "C" fn layout(mut data: RefAny, info: LayoutCallbackInfo) -> Dom {
     let phone = azul_appkit::shell::is_phone();
     if let Some(mut st) = data.downcast_mut::<AppState>() {
         st.phone = phone;
-        // The first layout says what the sidebar starts as (the rail on a phone, open on a desktop)
-        // and whether the thumbnails stand beside the slide (a phone shows the slide alone).
-        if !st.sidebar_chosen {
-            st.sidebar_chosen = true;
-            st.sidebar = azul_appkit::shell::initial_sidebar(phone);
+        // The sidebar is the rail on a phone and open on a desktop, from the first layout and whenever the window crosses between the two;
+        // the thumbnails stand beside the slide on a desktop and a phone shows the slide alone.
+        let st = &mut *st;
+        if azul_appkit::shell::follow_form_factor(&mut st.form_seen, &mut st.sidebar, phone) {
             st.thumbs = !phone;
         }
     }

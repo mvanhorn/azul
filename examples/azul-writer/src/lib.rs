@@ -244,11 +244,9 @@ extern "C" fn layout(mut data: RefAny, info: LayoutCallbackInfo) -> Dom {
             st.fonts = Some(FontCacheSnapshot::from_layout_info(&info));
         }
         st.phone = phone;
-        // The first layout says what the sidebar starts as: the rail on a phone, open on a desktop.
-        if !st.sidebar_chosen {
-            st.sidebar_chosen = true;
-            st.sidebar = azul_appkit::shell::initial_sidebar(phone);
-        }
+        // The sidebar is the rail on a phone and open on a desktop, from the first layout and whenever the window crosses between the two.
+        let st = &mut *st;
+        azul_appkit::shell::follow_form_factor(&mut st.form_seen, &mut st.sidebar, phone);
     }
     let Some(guard) = data.downcast_ref::<AppState>() else {
         return Dom::create_body();

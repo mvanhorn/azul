@@ -365,8 +365,8 @@ pub struct AppState {
     pub last_change: u64,
     /// The sidebar: the 18 px rail, or the open drawer.
     pub sidebar: SidebarState,
-    /// The first layout chose the sidebar's state.
-    pub sidebar_chosen: bool,
+    /// The form (phone or not) the sidebar's state was last decided for (`shell::follow_form_factor`).
+    pub form_seen: Option<bool>,
     /// The last layout was a phone's.
     pub phone: bool,
     /// The workbook whose quick-action sheet is open (a long press on its row, on a phone).
@@ -431,7 +431,7 @@ impl AppState {
             blank: true,
             last_change: 0,
             sidebar: SidebarState::Rail,
-            sidebar_chosen: false,
+            form_seen: None,
             phone: false,
             sheet_book: None,
             renamed: Vec::new(),
@@ -2454,11 +2454,9 @@ extern "C" fn layout(mut data: RefAny, info: LayoutCallbackInfo) -> Dom {
             s.window = (beside_sidebar.unwrap_or(window.0), window.1);
         }
         s.phone = phone;
-        // The first layout says what the sidebar starts as: the rail on a phone, open on a desktop.
-        if !s.sidebar_chosen {
-            s.sidebar_chosen = true;
-            s.sidebar = shell::initial_sidebar(phone);
-        }
+        // The sidebar is the rail on a phone and open on a desktop, from the first layout and whenever the window crosses between the two.
+        let s = &mut *s;
+        shell::follow_form_factor(&mut s.form_seen, &mut s.sidebar, phone);
     }
     let Some(guard) = data.downcast_ref::<AppState>() else {
         return Dom::create_body();

@@ -140,8 +140,8 @@ pub struct AppState {
     pub sidebar: SidebarState,
     /// Whether the last layout was a phone's (an event handler asks what the layout decided).
     pub phone: bool,
-    /// The first layout chose the sidebar's starting state (the rail on a phone, open on a desktop).
-    pub sidebar_chosen: bool,
+    /// The form (phone or not) the sidebar's state was last decided for: the rail on a phone, open on a desktop (`shell::follow_form_factor`).
+    pub form_seen: Option<bool>,
     /// The open document whose action sheet shows (a phone's long press on its row).
     pub sheet_doc: Option<usize>,
     /// The last notice for the user ("" = none).
@@ -184,7 +184,7 @@ impl AppState {
             view: View::Flow,
             sidebar: SidebarState::Rail,
             phone: false,
-            sidebar_chosen: false,
+            form_seen: None,
             sheet_doc: None,
             notice: String::new(),
             pending_saves: Vec::new(),

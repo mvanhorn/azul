@@ -390,8 +390,8 @@ pub struct AppState {
     pub thumbs: bool,
     /// The state of the sidebar: the rail (a phone starts there), expanded (a desktop starts so).
     pub sidebar: SidebarState,
-    /// The first layout chose the sidebar's starting state and whether the thumbnails show.
-    pub sidebar_chosen: bool,
+    /// The form (phone or not) the sidebar's state and the thumbnails were last decided for (`shell::follow_form_factor`).
+    pub form_seen: Option<bool>,
     /// Whether the last layout was a phone's (an event handler asks what the layout decided).
     pub phone: bool,
     /// The open deck whose action sheet shows (a phone's long press on its row).
@@ -460,7 +460,7 @@ impl AppState {
             notes_size: 0.0,
             thumbs: true,
             sidebar: SidebarState::Rail,
-            sidebar_chosen: false,
+            form_seen: None,
             phone: false,
             sheet_deck: None,
             renaming: false,
