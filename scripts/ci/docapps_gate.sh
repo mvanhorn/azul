@@ -137,6 +137,8 @@ build_apps() {
   export AZ_LINK_PATH="$LINK"
   export LD_LIBRARY_PATH="$LINK${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
   mkdir -p "docapps-bin/$dir"
+  # an app that does not build must not leave the binary of the build before it to be photographed as this one
+  for app in $apps; do rm -f "target/debug/$app"; done
   cargo build --keep-going "${packages[@]}" 2>&1 | grep -E "^(error|warning: unused)|-->|Finished" | head -80
   for app in $apps; do
     [ -x "target/debug/$app" ] && cp "target/debug/$app" "docapps-bin/$dir/$app"
