@@ -869,6 +869,29 @@ fn the_scroll_bar_says_how_far_the_view_is_scrolled() {
     assert_eq!(info.accessibility_value.as_ref().map(|v| v.as_str()), Some("50"));
 }
 
+/// Whether a node's own style declares the grid's cap of the system's text size (`--azul-text-scale-max: 1`).
+fn pins_the_text_scale(style: &azul_css::css::Css) -> bool {
+    use azul_css::css::CssDeclaration;
+    style.rules.as_ref().iter().any(|rule| {
+        rule.declarations.as_ref().iter().any(|d| {
+            matches!(d, CssDeclaration::CustomProperty(c)
+                if c.name.as_str() == "azul-text-scale-max" && c.value.as_str() == "1")
+        })
+    })
+}
+
+/// The rows are boxes of a fixed px height and the columns a fixed px wide: text the user's text size made twice as tall would overlap
+/// the rows around it and leave the grid the caret, the selection and the pointer are computed on. The view's size is the app's own
+/// setting; the cap is on the view node and on the lines' root (the `VirtualView`'s DOM is one of its own), so the glyphs, the rows and
+/// the measured column all keep to the font size the view was given.
+#[test]
+fn the_view_pins_the_system_text_size_because_its_rows_and_columns_are_px_boxes() {
+    let view = sample().with_theme(UiTheme::Flat).dom();
+    assert!(pins_the_text_scale(&view.root.style), "the view node");
+    let lines = lines_dom(resolve(sample().with_theme(UiTheme::Flat)));
+    assert!(pins_the_text_scale(&lines.root.style), "the root of the lines, a DOM of its own");
+}
+
 #[test]
 fn the_view_node_asks_for_no_line_its_virtual_view_asks_for_the_lines_in_view() {
     let asked = Arc::new(Mutex::new(Vec::new()));

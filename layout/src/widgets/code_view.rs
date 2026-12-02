@@ -3063,6 +3063,7 @@ pub(crate) fn build(resolved: CodeViewResolved, look: &CodeViewLook) -> Dom {
         .with_ids_and_classes(IdOrClassVec::from_vec(classes))
         .with_id(id)
         .with_css_props(CssPropertyWithConditionsVec::from_vec(props))
+        .with_css(crate::widgets::cell_grid::GRID_TEXT_SCALE_CAP_CSS)
         .with_tab_index(azul_core::dom::TabIndex::Auto)
         .with_accessibility_info(a11y)
         .with_callbacks(code_view_callbacks(&shared).into())
@@ -3217,6 +3218,8 @@ pub(crate) fn build_lines(resolved: CodeViewResolved, look: &CodeViewLook) -> Do
     Dom::create_div()
         .with_ids_and_classes(IdOrClassVec::from_const_slice(LINES_CLASS))
         .with_css_props(CssPropertyWithConditionsVec::from_vec(root))
+        // the lines are a DOM of their own (the `VirtualView`'s): the cap is declared where they are built as well
+        .with_css(crate::widgets::cell_grid::GRID_TEXT_SCALE_CAP_CSS)
         .with_children(DomVec::from_vec(children))
 }
 
@@ -3490,13 +3493,14 @@ fn measure(cv: &mut CodeView, geo: &mut Geometry, info: &CallbackInfo) {
 /// window's fonts, divided by 64 (`None` when the window cannot measure).
 #[cfg(feature = "std")]
 fn measured_char_width(cv: &CodeView, info: &CallbackInfo) -> Option<f32> {
-    let probe = crate::widgets::widget_p_with_text(AzString::from("0".repeat(64))).with_css_props(
-        CssPropertyWithConditionsVec::from_vec(alloc::vec![
+    // measured under the same cap as the lines it stands for: a column is as wide as the text that is drawn in it
+    let probe = crate::widgets::widget_p_with_text(AzString::from("0".repeat(64)))
+        .with_css_props(CssPropertyWithConditionsVec::from_vec(alloc::vec![
             simple(CssProperty::const_font_family(MONO_FAMILY)),
             simple(CssProperty::const_font_size(StyleFontSize::px(cv.font_size))),
             simple(CssProperty::WhiteSpace(CssPropertyValue::Exact(StyleWhiteSpace::Pre))),
-        ]),
-    );
+        ]))
+        .with_css(crate::widgets::cell_grid::GRID_TEXT_SCALE_CAP_CSS);
     let size = info.measure_dom_shrink_to_fit(probe, azul_core::geom::LogicalSize::new(8192.0, 1024.0));
     (size.width > 0.0).then(|| size.width / 64.0)
 }

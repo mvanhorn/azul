@@ -2544,7 +2544,9 @@ fn boxed_text(props: Vec<CssPropertyWithConditions>, text: AzString) -> Dom {
 /// The face's advance, measured on [`PROBE_TEXT`] (`None` where the
 /// render cannot measure).
 fn measured_advance(info: &VirtualViewCallbackInfo, m: &Metrics) -> Option<f32> {
-    let probe = boxed_text(text_props(m), AzString::from_const_str(PROBE_TEXT));
+    // measured under the same cap as the rows it stands for: a cell is as wide as the text that is drawn in it
+    let probe = boxed_text(text_props(m), AzString::from_const_str(PROBE_TEXT))
+        .with_css(crate::widgets::cell_grid::GRID_TEXT_SCALE_CAP_CSS);
     let size = info.measure_dom_shrink_to_fit(probe, LogicalSize::new(100_000.0, 1_000.0));
     #[allow(clippy::cast_precision_loss)] // 40
     let advance = size.width / PROBE_TEXT.len() as f32;
@@ -2798,6 +2800,8 @@ pub(crate) fn build_screen(
             AzString::from_const_str(SCREEN_CLASS_NAME)
         )]))
         .with_css_props(CssPropertyWithConditionsVec::from_vec(root))
+        // the screen is a DOM of its own (the `VirtualView`'s): the cap is declared where it is built
+        .with_css(crate::widgets::cell_grid::GRID_TEXT_SCALE_CAP_CSS)
         .with_children(kids.into())
 }
 
@@ -2993,6 +2997,7 @@ impl TerminalView {
         Dom::create_div()
             .with_ids_and_classes(IdOrClassVec::from_vec(classes))
             .with_css("position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden;")
+            .with_css(crate::widgets::cell_grid::GRID_TEXT_SCALE_CAP_CSS)
             .with_css_props(CssPropertyWithConditionsVec::from_vec(ground))
             .with_tab_index(TabIndex::Auto)
             .with_accessibility_info(AccessibilityInfo::named(name, AccessibilityRole::Document))
@@ -3769,6 +3774,24 @@ mod build_tests {
         assert_eq!(a, b);
         assert_ne!(a_texts, b_texts);
         assert_eq!(b_texts[2], "3 directories, 12 files");
+    }
+
+    /// The cells are boxes of a fixed px size and the rows a fixed px tall: text the user's text size made twice as tall would overlap
+    /// the rows around it and leave the grid the cursor, the selection and the pointer are computed on. The cap
+    /// (`--azul-text-scale-max: 1`) is on the host node and on the screen's root (the `VirtualView`'s DOM is one of its own).
+    #[test]
+    fn the_view_pins_the_system_text_size_because_its_cells_are_px_boxes() {
+        use azul_css::css::CssDeclaration;
+        let pins = |style: &azul_css::css::Css| {
+            style.rules.as_ref().iter().any(|rule| {
+                rule.declarations.as_ref().iter().any(|d| {
+                    matches!(d, CssDeclaration::CustomProperty(c)
+                        if c.name.as_str() == "azul-text-scale-max" && c.value.as_str() == "1")
+                })
+            })
+        };
+        assert!(pins(&fixtures::sample().dom().root.style), "the host node");
+        assert!(pins(&screen_dom().root.style), "the root of the screen");
     }
 
     #[test]
