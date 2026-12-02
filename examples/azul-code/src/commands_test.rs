@@ -56,11 +56,11 @@ fn a_picked_folders_trailing_slash_is_left_out() {
 #[test]
 fn a_view_shown_by_a_command_opens_the_drawer_on_a_phone_and_the_side_bar_on_a_desktop() {
     let mut st = AppState::new(RefAny::new(0u8), std::env::temp_dir(), false);
-    st.window = (1280.0, 800.0);
+    st.compact = false;
     st.side_visible = false;
     show_side(&mut st, Side::Git);
     assert_eq!((st.side, st.side_visible, st.phone.drawer), (Side::Git, true, false), "a desktop has the side bar");
-    st.window = (411.0, 914.0);
+    st.compact = true;
     st.phone.editing = true;
     show_side(&mut st, Side::Run);
     assert_eq!(st.side, Side::Run);
