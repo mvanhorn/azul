@@ -5,7 +5,7 @@
 //! and says why. What the pane delivers is the configuration and the preview.
 
 use azul::{
-    callbacks::{CallbackInfo, DropDownOnChoiceChangeCallbackType, RefAny, Update},
+    callbacks::{ButtonOnClickCallbackType, CallbackInfo, DropDownOnChoiceChangeCallbackType, RefAny, Update},
     dom::Dom,
     str::String as AzString,
     vec::{ChartPointVec, StringVec},
@@ -13,7 +13,7 @@ use azul::{
 };
 use azul_appkit::l10n::{label, t, t_args, Arg};
 
-use crate::{chart_data, ids, range_text, strs, with_app, AppState};
+use crate::{action_ref, chart_data, ids, on_action, range_text, strs, with_app, Action, AppState};
 
 /// The chart types the pane offers, in the order of its drop-down: what each draws and the key of its name.
 pub(crate) static KINDS: [(ChartKind, &str); 7] = [
@@ -57,9 +57,10 @@ extern "C" fn on_kind(mut data: RefAny, mut info: CallbackInfo, index: usize) ->
     with_app(&mut data, &mut info, |_, _, s| s.chart.kind = index.min(KINDS.len() - 1))
 }
 
-/// The chart of `data` as the Chart widget draws it.
-fn preview(kind: ChartKind, data: &chart_data::ChartData) -> Dom {
-    let mut chart = Chart::create(kind, PREVIEW_WIDTH, PREVIEW_HEIGHT);
+/// The chart of `data` as the Chart widget draws it, `width` x `height` px: the preview of the pane and the page of the PDF.
+#[must_use]
+pub(crate) fn chart_dom(kind: ChartKind, data: &chart_data::ChartData, width: f32, height: f32) -> Dom {
+    let mut chart = Chart::create(kind, width, height);
     let names: Vec<AzString> = if data.categories.is_empty() {
         // no text column: the categories are the rows' numbers
         let rows = data.series.first().map_or(0, |s| s.values.len());
@@ -106,7 +107,7 @@ pub(crate) fn content(s: &AppState, app: &RefAny) -> Dom {
     if data.series.is_empty() {
         pane.add_child(line(t("azsheets-chart-nothing")));
     } else {
-        pane.add_child(preview(s.chart.chart_kind(), &data));
+        pane.add_child(chart_dom(s.chart.chart_kind(), &data, PREVIEW_WIDTH, PREVIEW_HEIGHT));
         if data.cut_rows > 0 || data.cut_columns > 0 {
             pane.add_child(line(t_args(
                 "azsheets-chart-cut",
@@ -117,13 +118,21 @@ pub(crate) fn content(s: &AppState, app: &RefAny) -> Dom {
             )));
         }
     }
-    // the engine has no charts: the button stands where the insert goes and says why it does nothing
+    // the engine has no charts: the Insert button stands where the insert goes and says why it does nothing; what the pane can
+    // give the person is the chart itself, as a PDF page
     pane.add_child(
         Button::create(label("azsheets-chart-insert"))
             .with_disabled(label("azsheets-chart-insert-unavailable"))
             .dom()
             .with_css("flex-grow: 0; margin-top: 8px;"),
     );
+    let export = Button::create(label("azsheets-chart-export-pdf"));
+    let export = if data.series.is_empty() {
+        export.with_disabled(label("azsheets-chart-nothing-to-export"))
+    } else {
+        export.with_on_click(action_ref(app, Action::ExportChartPdf), on_action as ButtonOnClickCallbackType)
+    };
+    pane.add_child(export.dom().with_css("flex-grow: 0; margin-top: 6px;"));
     pane
 }
 

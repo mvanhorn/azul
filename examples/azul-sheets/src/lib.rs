@@ -1490,6 +1490,8 @@ pub enum Action {
     CancelEdit,
     /// The dots of the File band: the File pages (the backstage).
     FilePages,
+    /// The chart pane's Export as PDF: the chart of the selected range on a page.
+    ExportChartPdf,
 }
 
 /// A ribbon button's click data.
@@ -2961,6 +2963,7 @@ fn act(info: &mut CallbackInfo, app: &RefAny, s: &mut AppState, action: Action) 
         }
         Action::CancelEdit => cancel_edit(s),
         Action::FilePages => backstage_pane(info, app, s, 0),
+        Action::ExportChartPdf => export_chart_pdf(info, app, s),
         Action::Chart => s.panel = Panel::Chart,
         Action::InsertFunction => s.panel = Panel::Functions,
         Action::NameManager => s.panel = Panel::Names,
@@ -3066,6 +3069,37 @@ fn export_pdf(info: &mut CallbackInfo, app: &RefAny, s: &mut AppState) {
         Job::Write {
             drive: Arc::clone(&s.drive),
             key: storage::export_key(&safe_name(&s.doc.title), "pdf"),
+            bytes,
+        },
+    );
+}
+
+/// The chart of the selected range (what the chart pane previews) as a one-page PDF, written to `exports/<title>-chart.pdf` from a
+/// worker thread and handed to the person by `share_out`.
+fn export_chart_pdf(info: &mut CallbackInfo, app: &RefAny, s: &mut AppState) {
+    let data = chart_data::from_range(&s.cache, s.current_area());
+    if data.series.is_empty() {
+        s.message = t("azsheets-chart-nothing-to-export");
+        return;
+    }
+    let doc = Dom::create_body()
+        .with_css("margin: 0px; padding: 48px; background: white; color: black; font-family: sans-serif;")
+        .with_child(
+            Dom::create_p_with_text(AzString::from(s.doc.title.as_str()))
+                .with_css("font-size: 16px; font-weight: bold; margin: 0px 0px 12px 0px;"),
+        )
+        .with_child(ui_chart::chart_dom(s.chart.chart_kind(), &data, 640.0, 400.0));
+    let bytes = Pdf::create().from_dom_in_callback(*info, doc, 794.0, 1123.0).as_ref().to_vec();
+    if bytes.is_empty() {
+        s.message = t("azsheets-pdf-empty");
+        return;
+    }
+    spawn_job(
+        info,
+        app,
+        Job::Write {
+            drive: Arc::clone(&s.drive),
+            key: storage::export_key(&format!("{}-chart", safe_name(&s.doc.title)), "pdf"),
             bytes,
         },
     );

@@ -56,6 +56,7 @@ fn with_nothing_to_draw_the_pane_says_so_and_still_shows_the_disabled_insert_wit
     texts(&content(&s, &RefAny::new(())), &mut said);
     assert!(said.iter().any(|t| t.starts_with("Select a range with numbers")), "{said:?}");
     assert!(said.iter().any(|t| t == "Insert"), "{said:?}");
+    assert!(said.iter().any(|t| t == "Export as PDF"), "the export stands there too, disabled: {said:?}");
 }
 
 #[test]
