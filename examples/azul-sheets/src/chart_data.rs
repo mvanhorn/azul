@@ -107,6 +107,10 @@ pub fn from_range(cache: &ViewCache, area: CellArea) -> ChartData {
         let name = if header { shown(cache, first_row, column) } else { String::new() };
         data.series.push(Series { name, values });
     }
+    // nothing to draw: the caps and the categories of an empty reading mean nothing
+    if data.series.is_empty() {
+        return ChartData::default();
+    }
     data
 }
 
