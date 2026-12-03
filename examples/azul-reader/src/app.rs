@@ -115,6 +115,10 @@ pub struct AppState {
     pub chrome: bool,
     /// The window is a phone's (a touch platform, a narrow window), from the last layout.
     pub phone: bool,
+    /// The system can show a share sheet (asked once, when the window is created): the copies of a book are offered where there is no save dialog.
+    pub can_share: bool,
+    /// A screen reader runs (the system's accessibility settings, from the last layout): the page is then the live text, not its picture.
+    pub screen_reader: bool,
     /// The toolbar's measured fit: what the bar did with its tools at its width.
     pub toolbar_fit: ToolbarFit,
     /// The place the slider asked for last (thousandths of the book): a drag asks once a place.
@@ -128,6 +132,10 @@ pub struct AppState {
     pub area: Option<(f32, f32)>,
     /// The marker that finds the reading area's node.
     pub area_marker: AzString,
+    /// The marker of the first live column of the view (the node whose height on screen is compared with the pagination's: [`crate::position::column_report`]).
+    pub column_marker: AzString,
+    /// The layout key whose column heights were last reported (`AZREADER_COLUMN`: once per layout).
+    pub column_reported: Option<String>,
     /// The image-cache names the open chapter registered (removed when it goes).
     pub registered_images: Vec<String>,
     /// The window is in the dark mode (from the last layout).
@@ -179,6 +187,8 @@ impl AppState {
             pane_chosen: false,
             chrome: false,
             phone: false,
+            can_share: false,
+            screen_reader: false,
             toolbar_fit: ToolbarFit::default(),
             last_seek: None,
             settings,
@@ -186,6 +196,8 @@ impl AppState {
             window: (1180.0, 820.0),
             area: None,
             area_marker: azul::uuid::Uuid::short(),
+            column_marker: azul::uuid::Uuid::short(),
+            column_reported: None,
             registered_images: Vec::new(),
             dark: false,
             flora: false,
